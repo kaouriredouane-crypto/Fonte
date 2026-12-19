@@ -1,0 +1,114 @@
+/* Bibliothèque d'exercices et programmes de départ */
+window.FONTE_DATA = (function () {
+  const MUSCLES = [
+    { id: 'pecs', name: 'Pectoraux', color: '#FF6A3D' },
+    { id: 'dos', name: 'Dos', color: '#3DA9FF' },
+    { id: 'epaules', name: 'Épaules', color: '#8B7CFF' },
+    { id: 'biceps', name: 'Biceps', color: '#FF3D9A' },
+    { id: 'triceps', name: 'Triceps', color: '#FFB23D' },
+    { id: 'jambes', name: 'Jambes', color: '#3DDC97' },
+    { id: 'fessiers', name: 'Fessiers', color: '#2FD3C9' },
+    { id: 'mollets', name: 'Mollets', color: '#9BE15D' },
+    { id: 'abdos', name: 'Abdos', color: '#F5D547' },
+  ];
+
+  // [id, nom, muscle, matériel]
+  const RAW = [
+    ['dc-barre', 'Développé couché', 'pecs', 'Barre'],
+    ['dc-halteres', 'Développé couché haltères', 'pecs', 'Haltères'],
+    ['di-barre', 'Développé incliné', 'pecs', 'Barre'],
+    ['di-halteres', 'Développé incliné haltères', 'pecs', 'Haltères'],
+    ['dd-barre', 'Développé décliné', 'pecs', 'Barre'],
+    ['ecarte-halteres', 'Écarté couché haltères', 'pecs', 'Haltères'],
+    ['ecarte-poulie', 'Écarté poulie vis-à-vis', 'pecs', 'Poulie'],
+    ['pec-deck', 'Pec deck', 'pecs', 'Machine'],
+    ['dc-machine', 'Développé assis machine', 'pecs', 'Machine'],
+    ['pompes', 'Pompes', 'pecs', 'Poids du corps'],
+    ['dips', 'Dips', 'pecs', 'Poids du corps'],
+
+    ['tractions', 'Tractions', 'dos', 'Poids du corps'],
+    ['tirage-vertical', 'Tirage vertical', 'dos', 'Poulie'],
+    ['tirage-horizontal', 'Tirage horizontal assis', 'dos', 'Poulie'],
+    ['rowing-barre', 'Rowing barre', 'dos', 'Barre'],
+    ['rowing-haltere', 'Rowing haltère un bras', 'dos', 'Haltères'],
+    ['rowing-t', 'Rowing T-bar', 'dos', 'Barre'],
+    ['rowing-machine', 'Rowing machine', 'dos', 'Machine'],
+    ['sdt', 'Soulevé de terre', 'dos', 'Barre'],
+    ['pull-over', 'Pull-over poulie', 'dos', 'Poulie'],
+    ['shrugs', 'Haussements d\'épaules', 'dos', 'Haltères'],
+    ['lombaires', 'Extensions lombaires', 'dos', 'Poids du corps'],
+
+    ['dev-militaire', 'Développé militaire', 'epaules', 'Barre'],
+    ['dev-halteres', 'Développé épaules haltères', 'epaules', 'Haltères'],
+    ['dev-machine', 'Développé épaules machine', 'epaules', 'Machine'],
+    ['arnold', 'Arnold press', 'epaules', 'Haltères'],
+    ['elev-lat', 'Élévations latérales', 'epaules', 'Haltères'],
+    ['elev-lat-poulie', 'Élévations latérales poulie', 'epaules', 'Poulie'],
+    ['elev-front', 'Élévations frontales', 'epaules', 'Haltères'],
+    ['oiseau', 'Oiseau (arrière d\'épaule)', 'epaules', 'Haltères'],
+    ['face-pull', 'Face pull', 'epaules', 'Poulie'],
+    ['rowing-menton', 'Rowing menton', 'epaules', 'Barre'],
+
+    ['curl-barre', 'Curl barre', 'biceps', 'Barre'],
+    ['curl-ez', 'Curl barre EZ', 'biceps', 'Barre'],
+    ['curl-halteres', 'Curl haltères', 'biceps', 'Haltères'],
+    ['curl-marteau', 'Curl marteau', 'biceps', 'Haltères'],
+    ['curl-incline', 'Curl incliné', 'biceps', 'Haltères'],
+    ['curl-pupitre', 'Curl pupitre', 'biceps', 'Machine'],
+    ['curl-poulie', 'Curl poulie', 'biceps', 'Poulie'],
+
+    ['barre-front', 'Barre au front', 'triceps', 'Barre'],
+    ['ext-poulie', 'Extension poulie corde', 'triceps', 'Poulie'],
+    ['ext-poulie-barre', 'Extension poulie barre', 'triceps', 'Poulie'],
+    ['ext-nuque', 'Extension nuque haltère', 'triceps', 'Haltères'],
+    ['dc-serre', 'Développé couché prise serrée', 'triceps', 'Barre'],
+    ['kickback', 'Kickback', 'triceps', 'Haltères'],
+    ['dips-banc', 'Dips entre bancs', 'triceps', 'Poids du corps'],
+
+    ['squat', 'Squat', 'jambes', 'Barre'],
+    ['front-squat', 'Front squat', 'jambes', 'Barre'],
+    ['hack-squat', 'Hack squat', 'jambes', 'Machine'],
+    ['presse', 'Presse à cuisses', 'jambes', 'Machine'],
+    ['fentes', 'Fentes', 'jambes', 'Haltères'],
+    ['fentes-bulgares', 'Fentes bulgares', 'jambes', 'Haltères'],
+    ['leg-ext', 'Leg extension', 'jambes', 'Machine'],
+    ['leg-curl', 'Leg curl allongé', 'jambes', 'Machine'],
+    ['leg-curl-assis', 'Leg curl assis', 'jambes', 'Machine'],
+    ['sdt-roumain', 'Soulevé de terre roumain', 'jambes', 'Barre'],
+    ['goblet', 'Goblet squat', 'jambes', 'Haltères'],
+    ['adducteurs', 'Adducteurs machine', 'jambes', 'Machine'],
+
+    ['hip-thrust', 'Hip thrust', 'fessiers', 'Barre'],
+    ['abducteurs', 'Abducteurs machine', 'fessiers', 'Machine'],
+    ['kickback-fessier', 'Kickback fessier poulie', 'fessiers', 'Poulie'],
+
+    ['mollets-debout', 'Mollets debout', 'mollets', 'Machine'],
+    ['mollets-assis', 'Mollets assis', 'mollets', 'Machine'],
+    ['mollets-presse', 'Mollets à la presse', 'mollets', 'Machine'],
+
+    ['crunch', 'Crunch', 'abdos', 'Poids du corps'],
+    ['crunch-poulie', 'Crunch poulie', 'abdos', 'Poulie'],
+    ['releve-jambes', 'Relevés de jambes suspendu', 'abdos', 'Poids du corps'],
+    ['roue', 'Roue abdominale', 'abdos', 'Poids du corps'],
+    ['russian-twist', 'Russian twist', 'abdos', 'Poids du corps'],
+  ];
+
+  const EXERCISES = RAW.map(([id, name, muscle, equip]) => ({ id, name, muscle, equip }));
+
+  const PROGRAMS = [
+    {
+      id: 'p-push', name: 'Push', color: '#FF6A3D',
+      items: [['dc-barre', 4], ['di-halteres', 3], ['dev-halteres', 3], ['elev-lat', 3], ['ext-poulie', 3]],
+    },
+    {
+      id: 'p-pull', name: 'Pull', color: '#3DA9FF',
+      items: [['tractions', 4], ['rowing-barre', 4], ['tirage-horizontal', 3], ['face-pull', 3], ['curl-halteres', 3]],
+    },
+    {
+      id: 'p-legs', name: 'Jambes', color: '#3DDC97',
+      items: [['squat', 4], ['presse', 3], ['sdt-roumain', 3], ['leg-curl', 3], ['mollets-debout', 4]],
+    },
+  ].map(p => ({ id: p.id, name: p.name, color: p.color, items: p.items.map(([exId, sets]) => ({ exId, sets })) }));
+
+  return { MUSCLES, EXERCISES, PROGRAMS };
+})();

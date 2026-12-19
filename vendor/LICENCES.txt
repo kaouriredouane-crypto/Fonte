@@ -1,0 +1,5 @@
+Bibliothèques incluses (toutes gratuites, licence Apache 2.0) :
+- TensorFlow.js 4.22.0 — https://github.com/tensorflow/tfjs
+- MobileNet v1 0.50 (poids TensorFlow.js) — https://github.com/tensorflow/tfjs-models
+- Tesseract.js 5.1.1 et tesseract.js-core — https://github.com/naptha/tesseract.js
+- Données anglaises Tesseract (eng, best_int) — https://github.com/tesseract-ocr/tessdata_best
