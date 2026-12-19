@@ -3,7 +3,8 @@
 App web installable sur iPhone (PWA), gratuite, qui marche hors ligne. Les données restent sur le téléphone.
 
 ## Fonctions
-- Séance en cours : séries charge × répétitions, valeurs de la dernière fois, chrono de repos automatique, records en direct.
+- Séance en cours : séries charge × répétitions, valeurs de la dernière fois, records en direct, balayage pour valider ou supprimer une série, carte repliée quand l'exercice est fini, chrono de repos en pastille flottante, écran gardé allumé, vibrations (iOS 18+), « Annuler » après chaque suppression.
+- Bilan : volume de la période, anneaux de la semaine, indicateurs clés avec tendance, volume par semaine ou par mois, équilibre musculaire, jours d'entraînement, exercices phares, records récents.
 - Saisie par photo : photo de la machine (reconnue à partir de tes propres photos précédentes) puis photo de la charge (lecture du chiffre). Tout se fait sur le téléphone.
 - Programmes (Push, Pull, Jambes fournis, modifiables), historique avec carte d'activité, courbes de progression (1RM estimé, charge max, volume), records.
 - Bibliothèque de 69 exercices + exercices perso. Export / import de sauvegarde.
@@ -14,4 +15,4 @@ App web installable sur iPhone (PWA), gratuite, qui marche hors ligne. Les donn�
 3. Lancer Fonte depuis l'icône.
 
 ## Technique
-Fichiers statiques (HTML, CSS, JS sans étape de build). `sw.js` gère le hors ligne. `vendor/` contient TensorFlow.js, MobileNet et Tesseract.js, chargés seulement à la première utilisation de la photo.
+Fichiers statiques (HTML, CSS, JS sans étape de build). `sw.js` gère le hors ligne. `store.js` stocke les données dans IndexedDB (avec une copie dans localStorage) et vérifie toute donnée lue ou importée. `fx.js` regroupe les effets (vibrations, compteurs animés), `charts.js` les graphes du Bilan. Une politique de sécurité (CSP) interdit tout script injecté et toute connexion vers l'extérieur. `vendor/` contient TensorFlow.js, MobileNet et Tesseract.js, chargés seulement à la première utilisation de la photo.

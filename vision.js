@@ -8,6 +8,7 @@ window.FonteVision = (function () {
   const VKEY = 'fonte.vision';
   let samples = [];
   try { samples = JSON.parse(localStorage.getItem(VKEY) || '[]'); } catch (e) { samples = []; }
+  if (window.FonteStore) samples = window.FonteStore.sanitizeVision(samples);
   const persist = () => { try { localStorage.setItem(VKEY, JSON.stringify(samples)); } catch (e) { samples.shift(); } };
 
   const loaded = {};
@@ -111,7 +112,7 @@ window.FonteVision = (function () {
   const total = () => samples.length;
   function forget(exId) { samples = samples.filter(s => exId ? s.exId !== exId : false); persist(); }
   function exportSamples() { return samples.map(s => ({ exId: s.exId, v: s.v, t: s.t })); }
-  function importSamples(list) { if (Array.isArray(list)) { samples = list.filter(s => s && s.exId && s.v); persist(); } }
+  function importSamples(list) { if (Array.isArray(list)) { samples = window.FonteStore ? window.FonteStore.sanitizeVision(list) : []; persist(); } }
 
   /* ---------- Weight reading (OCR) ---------- */
   let worker = null;
@@ -125,6 +126,7 @@ window.FonteVision = (function () {
       corePath: base,
       langPath: base + 'lang',
       gzip: true,
+      workerBlobURL: false, // le worker est chargé depuis l'app elle-même (compatible CSP)
     });
     await worker.setParameters({ tessedit_char_whitelist: '0123456789.,kgKGlbsLBS', tessedit_pageseg_mode: '11' });
     return worker;
