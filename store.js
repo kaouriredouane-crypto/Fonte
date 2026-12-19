@@ -13,6 +13,7 @@ window.FonteStore = (function () {
   const TABS = ['seance', 'bilan', 'historique', 'progression', 'exercices'];
   const METRICS = ['e1rm', 'max', 'volume'];
   const RANGES = ['4w', '3m', '1y', 'all'];
+  const PRANGES = ['1m', '3m', '1y', 'all'];
 
   /* ---------- IndexedDB ---------- */
   let dbp = null;
@@ -168,6 +169,7 @@ window.FonteStore = (function () {
         muscle: u.muscle === 'all' || MUSCLE_IDS.has(u.muscle) ? u.muscle : 'all',
         hideInstall: bool(u.hideInstall, false),
         range: oneOf(u.range, RANGES, '3m'),
+        progRange: oneOf(u.progRange, PRANGES, 'all'),
       },
       meta: { lastExport: ts(m.lastExport), snoozeBackup: ts(m.snoozeBackup), createdAt: ts(m.createdAt) || Date.now() },
     };
