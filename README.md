@@ -4,6 +4,7 @@ App web installable sur iPhone (PWA), gratuite, qui marche hors ligne. Les donn�
 
 ## Fonctions
 - Séance en cours : séries charge × répétitions, valeurs de la dernière fois, records en direct, balayage pour valider ou supprimer une série, carte repliée quand l'exercice est fini, chrono de repos en pastille flottante, écran gardé allumé, vibrations (iOS 18+), « Annuler » après chaque suppression.
+- Coach : objectif du jour pour chaque exercice (double progression : +1 répétition jusqu'au haut de ta fourchette, puis la charge monte), séries remplies en un geste, séries d'échauffement calculées (40, 60, 80 %), types de séries (échauffement, dégressive, échec ; l'échauffement ne compte ni dans le volume ni dans les records), calculateur de disques avec barre dessinée, repos et fourchette propres à chaque exercice, note de réglage de la machine, affichage en kg ou en lb.
 - Bilan : volume de la période, anneaux de la semaine, indicateurs clés avec tendance, volume par semaine ou par mois, équilibre musculaire, jours d'entraînement, exercices phares, records récents.
 - Saisie par photo : photo de la machine (reconnue à partir de tes propres photos précédentes) puis photo de la charge (lecture du chiffre). Tout se fait sur le téléphone.
 - Programmes (Push, Pull, Jambes fournis, modifiables), historique avec carte d'activité, courbes de progression (1RM estimé, charge max, volume), records.

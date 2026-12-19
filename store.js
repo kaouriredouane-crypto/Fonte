@@ -74,11 +74,13 @@ window.FonteStore = (function () {
   const bool = (x, def) => typeof x === 'boolean' ? x : def;
   const oneOf = (x, list, def) => list.includes(x) ? x : def;
 
+  const SET_TYPES = ['w', 'd', 'f']; // échauffement, dégressive, jusqu'à l'échec (absent = série normale)
   function cleanSet(s, live) {
     if (!isObj(s)) return null;
     const w = nb(s.w, 0, 2000), r = nb(s.r, 0, 1000);
     const out = { w: w == null ? (live ? null : 0) : Math.round(w * 100) / 100, r: r == null ? null : Math.round(r), done: live ? s.done === true : true };
     if (!live && !out.r) return null;
+    if (SET_TYPES.includes(s.t)) out.t = s.t;
     if (live && s.pr === true) out.pr = true;
     return out;
   }
@@ -130,12 +132,23 @@ window.FonteStore = (function () {
     const seen = new Set();
     const workouts = arr(d.workouts, 20000).map(w => cleanWorkout(w, knownEx)).filter(w => w && !seen.has(w.id) && seen.add(w.id));
     const s = isObj(d.settings) ? d.settings : {};
+    // réglages propres à chaque exercice : fourchette de répétitions, repos, réglage de la machine
+    const exPrefs = {};
+    if (isObj(d.exPrefs)) Object.keys(d.exPrefs).slice(0, 800).forEach(k => {
+      const p = d.exPrefs[k]; if (!knownEx(k) || !isObj(p)) return;
+      let lo = Math.round(nb(p.lo, 1, 50) || 0), hi = Math.round(nb(p.hi, 1, 50) || 0);
+      const out = {};
+      if (lo && hi && lo <= hi) { out.lo = lo; out.hi = hi; }
+      const rest = nb(p.rest, 15, 600); if (rest) out.rest = Math.round(rest);
+      const note = str(p.note, 200).trim(); if (note) out.note = note;
+      if (Object.keys(out).length) exPrefs[k] = out;
+    });
     const u = isObj(d.ui) ? d.ui : {};
     const m = isObj(d.meta) ? d.meta : {};
     return {
       v: 2,
       savedAt: ts(d.savedAt) || 0,
-      custom, programs, workouts,
+      custom, programs, workouts, exPrefs,
       active: cleanActive(d.active, knownEx),
       settings: {
         rest: Math.round(nb(s.rest, 15, 600) || base.settings.rest),
@@ -144,6 +157,9 @@ window.FonteStore = (function () {
         wakeLock: bool(s.wakeLock, base.settings.wakeLock),
         haptics: bool(s.haptics, base.settings.haptics),
         weeklyGoal: Math.round(nb(s.weeklyGoal, 1, 7) || base.settings.weeklyGoal),
+        unit: oneOf(s.unit, ['kg', 'lb'], 'kg'),
+        coach: bool(s.coach, base.settings.coach),
+        bar: oneOf(s.bar, s.unit === 'lb' ? [45, 35, 25] : [20, 15, 10], s.unit === 'lb' ? 45 : 20),
       },
       ui: {
         tab: oneOf(u.tab, TABS, 'seance'),
