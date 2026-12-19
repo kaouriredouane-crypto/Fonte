@@ -119,6 +119,6 @@ Sources d'inspiration (principes, pas copie) : la vitesse de saisie de Hevy et S
 | **2. Sensations** | haptique iPhone, Wake Lock, transitions, ressorts, compteurs, pastille de repos, balayage des séries, annuler | moyen | fait (avec le Bilan) |
 | **3. Coach** | progression proposée, types de séries, échauffement, disques, repos par exercice, notes machine, kg/lb | moyen | fait |
 | **4. Wow** | silhouette musculaire, anneaux, courbes enrichies, écran de fin et image à partager, bilan | moyen à long | fait |
-| **5. Plus** | poids de corps, planning, superséries, sauvegarde chiffrée, CSV | moyen | à faire |
+| **5. Plus** | poids de corps, planning, superséries, sauvegarde chiffrée, CSV | moyen | fait |
 
 Tout reste gratuit, sans serveur, hors ligne, et les données ne quittent pas le téléphone.

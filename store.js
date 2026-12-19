@@ -74,6 +74,8 @@ window.FonteStore = (function () {
   const ts = x => { const n = nb(x, T_MIN, T_MAX); return n == null ? null : Math.round(n); };
   const bool = (x, def) => typeof x === 'boolean' ? x : def;
   const oneOf = (x, list, def) => list.includes(x) ? x : def;
+  const ss = x => typeof x === 'string' && /^[A-Za-z0-9]{1,12}$/.test(x) ? x : null; // groupe de supersérie
+  const withSs = (o, x) => { const g = ss(x); if (g) o.ss = g; return o; };
 
   const SET_TYPES = ['w', 'd', 'f']; // échauffement, dégressive, jusqu'à l'échec (absent = série normale)
   function cleanSet(s, live) {
@@ -92,7 +94,7 @@ window.FonteStore = (function () {
     const exercises = arr(w.exercises, 60).map(e => {
       if (!isObj(e) || !knownEx(e.exId)) return null;
       const sets = arr(e.sets, 60).map(s => cleanSet(s, false)).filter(Boolean);
-      return sets.length ? { exId: e.exId, note: str(e.note, 500), sets } : null;
+      return sets.length ? withSs({ exId: e.exId, note: str(e.note, 500), sets }, e.ss) : null;
     }).filter(Boolean);
     if (!exercises.length) return null;
     const prs = arr(w.prs, 60).filter(isObj).filter(p => knownEx(p.exId)).map(p => ({ exId: p.exId, kind: str(p.kind, 40), val: str(p.val, 40), name: str(p.name, 80) }));
@@ -104,7 +106,7 @@ window.FonteStore = (function () {
     const exercises = arr(a.exercises, 60).map(e => {
       if (!isObj(e) || !knownEx(e.exId)) return null;
       const sets = arr(e.sets, 60).map(s => cleanSet(s, true)).filter(Boolean);
-      return { uid: id(e.uid) || Math.random().toString(36).slice(2, 10), exId: e.exId, note: str(e.note, 500), sets: sets.length ? sets : [{ w: null, r: null, done: false }], collapsed: e.collapsed === true };
+      return withSs({ uid: id(e.uid) || Math.random().toString(36).slice(2, 10), exId: e.exId, note: str(e.note, 500), sets: sets.length ? sets : [{ w: null, r: null, done: false }], collapsed: e.collapsed === true }, e.ss);
     }).filter(Boolean);
     let rest = null;
     if (isObj(a.rest)) { const end = ts(a.rest.end), total = nb(a.rest.total, 5, 3600); if (end && total) rest = { end, total, fired: a.rest.fired === true }; }
@@ -127,7 +129,7 @@ window.FonteStore = (function () {
     const knownEx = x => typeof x === 'string' && exSet.has(x);
     const programs = Array.isArray(d.programs) ? arr(d.programs, 100).filter(isObj).map(p => {
       const pid = id(p.id); if (!pid) return null;
-      const items = arr(p.items, 40).filter(isObj).filter(i => knownEx(i.exId)).map(i => ({ exId: i.exId, sets: Math.round(nb(i.sets, 1, 12) || 3) }));
+      const items = arr(p.items, 40).filter(isObj).filter(i => knownEx(i.exId)).map(i => withSs({ exId: i.exId, sets: Math.round(nb(i.sets, 1, 12) || 3) }, i.ss));
       return { id: pid, name: str(p.name, 60, 'Programme') || 'Programme', color: color(p.color, '#FF6A3D'), items };
     }).filter(Boolean) : base.programs;
     const seen = new Set();
@@ -144,12 +146,21 @@ window.FonteStore = (function () {
       const note = str(p.note, 200).trim(); if (note) out.note = note;
       if (Object.keys(out).length) exPrefs[k] = out;
     });
+    // poids de corps et mensurations
+    const MEAS = { kg: [20, 400], waist: [30, 250], chest: [30, 250], arm: [10, 100], thigh: [20, 150], fat: [2, 70] };
+    const bseen = new Set();
+    const body = arr(d.body, 5000).filter(isObj).map(b => {
+      const bid = id(b.id), t = ts(b.t); if (!bid || !t || bseen.has(bid)) return null;
+      const o = { id: bid, t }; let any = false;
+      Object.entries(MEAS).forEach(([k, [lo, hi]]) => { const v = typeof b[k] === 'number' ? b[k] : NaN; if (isFinite(v) && v >= lo && v <= hi) { o[k] = Math.round(v * 10) / 10; any = true; } }); // hors limites : valeur écartée, jamais tronquée
+      if (!any) return null; bseen.add(bid); return o;
+    }).filter(Boolean).sort((a, b) => a.t - b.t);
     const u = isObj(d.ui) ? d.ui : {};
     const m = isObj(d.meta) ? d.meta : {};
     return {
       v: 2,
       savedAt: ts(d.savedAt) || 0,
-      custom, programs, workouts, exPrefs,
+      custom, programs, workouts, exPrefs, body,
       active: cleanActive(d.active, knownEx),
       settings: {
         rest: Math.round(nb(s.rest, 15, 600) || base.settings.rest),
@@ -161,6 +172,7 @@ window.FonteStore = (function () {
         unit: oneOf(s.unit, ['kg', 'lb'], 'kg'),
         coach: bool(s.coach, base.settings.coach),
         method: oneOf(s.method, METHODS.map(x => x.id), 'ppl'),
+        plan: [...new Set(arr(s.plan, 7).filter(x => Number.isInteger(x) && x >= 0 && x <= 6))].sort(),
         bar: oneOf(s.bar, s.unit === 'lb' ? [45, 35, 25] : [20, 15, 10], s.unit === 'lb' ? 45 : 20),
       },
       ui: {
@@ -171,6 +183,7 @@ window.FonteStore = (function () {
         hideInstall: bool(u.hideInstall, false),
         range: oneOf(u.range, RANGES, '3m'),
         progRange: oneOf(u.progRange, PRANGES, 'all'),
+        progView: oneOf(u.progView, ['ex', 'body'], 'ex'),
       },
       meta: { methodSet: bool(m.methodSet, false), lastExport: ts(m.lastExport), snoozeBackup: ts(m.snoozeBackup), createdAt: ts(m.createdAt) || Date.now() },
     };
