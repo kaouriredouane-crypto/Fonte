@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const { MUSCLES, EXERCISES, PROGRAMS } = window.FONTE_DATA;
+  const { MUSCLES, EXERCISES, PROGRAMS, METHODS } = window.FONTE_DATA;
   const Store = window.FonteStore, FX = window.FonteFX, CH = window.FonteCharts, BODY = window.FonteBody;
   const MUSCLE = Object.fromEntries(MUSCLES.map(m => [m.id, m]));
   const COLORS = ['#FF6A3D', '#3DA9FF', '#3DDC97', '#8B7CFF', '#FF3D9A', '#FFB23D', '#2FD3C9'];
@@ -16,10 +16,10 @@
     programs: JSON.parse(JSON.stringify(PROGRAMS)),
     workouts: [],
     active: null,
-    settings: { rest: 90, sound: true, autoRest: true, wakeLock: true, haptics: true, weeklyGoal: 3, unit: 'kg', coach: true, bar: 20 },
+    settings: { rest: 90, sound: true, autoRest: true, wakeLock: true, haptics: true, weeklyGoal: 3, unit: 'kg', coach: true, bar: 20, method: 'ppl' },
     exPrefs: {},
     ui: { tab: 'seance', progEx: null, metric: 'e1rm', muscle: 'all', hideInstall: false, range: '3m', progRange: 'all' },
-    meta: { lastExport: null, snoozeBackup: null, createdAt: Date.now() },
+    meta: { methodSet: false, lastExport: null, snoozeBackup: null, createdAt: Date.now() },
   });
 
   let S = defaults();
@@ -313,7 +313,7 @@
         <button class="icon-btn" data-a="settings" aria-label="Réglages">${ICON.gear}</button></div>
       <div class="stagger">
         ${tp ? `<div class="hero today" style="--pc:${safeColor(tp.p.color)}"><div class="hero-glow"></div>
-          <div class="h-eye">Aujourd'hui</div><h3>${esc(tp.p.name)}</h3>
+          <div class="h-eye">Aujourd'hui${S.settings.method !== 'custom' ? ' · ' + esc(method().name) : ''}</div><h3>${esc(tp.p.name)}</h3>
           <p>${tp.p.items.length} exercice${tp.p.items.length > 1 ? 's' : ''} · ${esc(tpMus)}${tp.prev ? ` · dernière fois ${ago(tp.prev.start)}` : ''}</p>
           <button class="btn btn-block h-go" data-a="start-prog" data-id="${esc(tp.p.id)}">${ICON.play.replace('<svg', '<svg style="fill:currentColor;stroke:none"')} Lancer ${esc(tp.p.name)}</button>
           <div class="hero-btns"><button class="btn btn-glass" data-a="start-empty">${ICON.plus} Séance libre</button>
@@ -321,6 +321,8 @@
         : `<div class="hero"><div class="hero-glow"></div><h3>Prêt à soulever ?</h3><p>Lance une séance libre ou choisis un de tes programmes.</p>
           <div class="hero-btns"><button class="btn" data-a="start-empty">${ICON.plus} Séance libre</button>
           <button class="btn btn-glass" data-a="start-photo">${ICON.camera} Par photo</button></div></div>`}
+        ${!S.meta.methodSet ? `<div class="card backup mt-cta"><div class="ic">${ICON.plates}</div><div class="bx"><b>Ta méthode d'entraînement</b><p>Half body, Push / Pull / Jambes, Full body, Split… Fonte adapte tes programmes, la rotation et le Bilan.</p>
+          <div class="two"><button class="btn btn-sm btn-primary" data-a="method">Choisir</button><button class="btn btn-sm btn-ghost" data-a="method-later">Plus tard</button></div></div></div>` : ''}
         ${backup}${install}
         <div class="stats">
           <div class="stat"><div class="v">${odoSpan(String(thisWeek.length))}</div><div class="l">Séances cette semaine</div></div>
@@ -339,6 +341,52 @@
     if (!weeks.has(cur.getTime())) cur.setDate(cur.getDate() - 7);
     while (weeks.has(cur.getTime())) { n++; cur.setDate(cur.getDate() - 7); }
     return n;
+  }
+
+  /* ---------------- Méthode d'entraînement ---------------- */
+  const method = () => METHODS.find(m => m.id === S.settings.method) || METHODS[1];
+  function methodSheet() {
+    const cur = S.settings.method;
+    const s = openSheet(`<p class="muted fhelp" style="margin:0 0 14px">Fonte adapte tes programmes types, l'ordre du programme du jour, ton objectif de séances et l'équilibre affiché dans le Bilan.</p>
+      <div class="methods">${METHODS.map((m, i) => `<button class="method ${m.id === cur ? 'on' : ''}" data-a="mt-pick" data-id="${m.id}" style="--d:${i * 50}ms">
+        <span class="mt-dots">${(m.programs.length ? m.programs : [{ color: '#828296' }]).map(p => `<i style="background:${safeColor(p.color)}"></i>`).join('')}</span>
+        <span class="mt-t"><b>${esc(m.name)}</b><span>${esc(m.sub)}</span>${m.programs.length ? `<em>${esc(m.programs.map(p => p.name).join(' · '))} · ${m.perWeek} séances / sem.</em>` : ''}</span>
+        <span class="mt-ck">${ICON.check}</span></button>`).join('')}</div>`, { title: 'Méthode d\'entraînement' });
+    s.onAction = (a, el) => {
+      if (a !== 'mt-pick') return false;
+      const m = METHODS.find(x => x.id === el.dataset.id); if (!m) return true;
+      haptic('light');
+      if (!m.programs.length) { applyMethod(m, 'keep'); closeSheet(s); return true; }
+      const s2 = openSheet(`<p class="muted" style="margin:0 0 12px">${esc(m.sub)}. ${m.programs.length} programmes prêts à l'emploi, modifiables ensuite :</p>
+        <div class="mt-progs">${m.programs.map(p => `<div class="mt-p" style="--pc:${safeColor(p.color)}"><b>${esc(p.name)}</b><span>${esc(p.items.map(i => exById(i.exId).name).join(' · '))}</span></div>`).join('')}</div>
+        <p class="faint fhelp">Objectif conseillé : ${m.perWeek} séances par semaine. Ton historique n'est jamais touché.</p>`,
+        { title: esc(m.name), foot: `<div style="display:grid;gap:8px"><button class="btn btn-primary btn-block" data-a="mt-apply" data-m="replace">Remplacer mes programmes</button>
+          <div class="cs-foot" style="grid-template-columns:1fr 1fr"><button class="btn btn-ghost" data-a="mt-apply" data-m="add">Les ajouter</button><button class="btn btn-ghost" data-a="mt-apply" data-m="keep">Garder les miens</button></div></div>` });
+      s2.onAction = (a2, b) => { if (a2 !== 'mt-apply') return false; closeAll(); applyMethod(m, b.dataset.m); return true; };
+      return true;
+    };
+  }
+  function applyMethod(m, mode) {
+    const before = { programs: JSON.parse(JSON.stringify(S.programs)), method: S.settings.method, goal: S.settings.weeklyGoal, set: S.meta.methodSet };
+    const fresh = () => m.programs.map(p => ({ id: uid(), name: p.name, color: p.color, items: p.items.map(i => ({ exId: i.exId, sets: i.sets })) }));
+    if (mode === 'replace') S.programs = fresh();
+    else if (mode === 'add') fresh().forEach(p => { if (!S.programs.some(x => x.name === p.name)) S.programs.push(p); });
+    S.settings.method = m.id; if (m.perWeek) S.settings.weeklyGoal = m.perWeek; S.meta.methodSet = true;
+    save(); S.ui.tab = 'seance'; render(true); haptic('success');
+    toast(`Méthode ${m.name} activée`, { undo: () => { S.programs = before.programs; S.settings.method = before.method; S.settings.weeklyGoal = before.goal; S.meta.methodSet = before.set; save(); render(); } });
+  }
+  function balanceCard(D) {
+    const m = method(); const G = m.groups;
+    const sets = G.map(([, mus]) => D.cur.reduce((a, w) => a + w.exercises.reduce((b, e) => b + (mus.includes(exById(e.exId).muscle) ? e.sets.filter(isWork).length : 0), 0), 0));
+    const tot = sets.reduce((a, b) => a + b, 0); if (!tot) return '';
+    const sh = sets.map(v => v / tot);
+    const weak = G.findIndex((g, i) => sh[i] < (1 / G.length) * 0.6);
+    const msg = weak >= 0 ? `<b>${esc(G[weak][0])}</b> est en retrait : ${Math.round(sh[weak] * 100)} % de tes séries` : `Bien réparti entre ${G.length === 2 ? 'les deux moitiés' : 'tes groupes'}`;
+    return `<div class="card dbal reveal">
+      <div class="dc-h"><div><h3>Répartition ${esc(m.name)}</h3><p class="faint">Séries par groupe · ${esc(D.r.long.toLowerCase())}</p></div></div>
+      <div class="bal-bar" role="img" aria-label="${G.map((g, i) => `${g[0]} ${Math.round(sh[i] * 100)} %`).join(', ')}">${G.map((g, i) => `<i style="--w:${(sh[i] * 100).toFixed(1)}%;background:${safeColor(g[2])};--d:${i * 90}ms"></i>`).join('')}</div>
+      <div class="bal-leg">${G.map((g, i) => `<div><i style="background:${safeColor(g[2])}"></i><b>${esc(g[0])}</b><span class="num">${Math.round(sh[i] * 100)} % · ${fmtN(sets[i] / D.weeks)} séries/sem.</span></div>`).join('')}</div>
+      <p class="bal-msg ${weak >= 0 ? 'warn' : 'ok'}">${msg}</p></div>`;
   }
 
   /* ---------------- Muscles et programme du jour ---------------- */
@@ -1050,6 +1098,7 @@
         </div>
 
         ${bodyCard()}
+        ${balanceCard(D)}
 
         <div class="kpis">
           ${kpi('Séances', String(st.n), '', ps && deltaChip(st.n, ps.n), sp(s => s.n))}
@@ -1760,6 +1809,7 @@
     const yn = (key, v) => `<div class="seg yn"><button class="${v ? 'on' : ''}" data-a="st-bool" data-k="${key}" data-v="1">Oui</button><button class="${!v ? 'on' : ''}" data-a="st-bool" data-k="${key}" data-v="0">Non</button></div>`;
     const s = openSheet(`
       <div class="settings-group">
+        <button class="set-line set-link" data-a="method"><div><b>Méthode d'entraînement</b><span>${esc(method().name)} · ${esc(method().sub)}</span></div>${ICON.down}</button>
         <div class="set-line" style="display:block"><b>Repos par défaut</b><span style="margin-bottom:10px">Lancé automatiquement quand tu valides une série</span>
           <div class="seg">${[60, 90, 120, 180].map(v => `<button class="${v === r ? 'on' : ''}" data-a="st-rest" data-v="${v}">${v < 120 ? v + ' s' : v / 60 + ' min'}</button>`).join('')}</div></div>
         <div class="set-line" style="display:block"><b>Objectif de la semaine</b><span style="margin-bottom:10px">Nombre de séances visé, affiché dans le Bilan</span>
@@ -1972,6 +2022,8 @@
     'rest-skip': () => { stopRest(); haptic('light'); },
     'hist-open': el => openHistory(el.dataset.id),
     'b-mus': el => showMuscle(el.dataset.m),
+    'method': () => { closeAll(); methodSheet(); },
+    'method-later': () => { S.meta.methodSet = true; save(); render(); },
     'recap': () => openRecap(),
     'prog-range': el => { S.ui.progRange = el.dataset.r; save(); $$('[data-a="prog-range"]').forEach(b => b.classList.toggle('on', b === el)); mountChart(); haptic('light'); },
     'redo': el => { const w = S.workouts.find(x => x.id === el.dataset.id); closeAll(); if (!w) return; if (S.active) return resumeOrWarn(); const p = S.programs.find(x => x.name === w.name); newWorkout(w.name, w.exercises.map(e => ({ exId: e.exId, sets: e.sets.length })), p && p.color); },

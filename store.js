@@ -6,7 +6,7 @@ window.FonteStore = (function () {
   'use strict';
   const LS_KEY = 'fonte.v1';
   const DB = 'fonte', OS = 'kv', K = 'state';
-  const { MUSCLES, EXERCISES } = window.FONTE_DATA;
+  const { MUSCLES, EXERCISES, METHODS } = window.FONTE_DATA;
   const MUSCLE_IDS = new Set(MUSCLES.map(m => m.id));
   const BASE_IDS = new Set(EXERCISES.map(e => e.id));
   const EQUIP = ['Barre', 'Haltères', 'Machine', 'Poulie', 'Poids du corps', ''];
@@ -160,6 +160,7 @@ window.FonteStore = (function () {
         weeklyGoal: Math.round(nb(s.weeklyGoal, 1, 7) || base.settings.weeklyGoal),
         unit: oneOf(s.unit, ['kg', 'lb'], 'kg'),
         coach: bool(s.coach, base.settings.coach),
+        method: oneOf(s.method, METHODS.map(x => x.id), 'ppl'),
         bar: oneOf(s.bar, s.unit === 'lb' ? [45, 35, 25] : [20, 15, 10], s.unit === 'lb' ? 45 : 20),
       },
       ui: {
@@ -171,7 +172,7 @@ window.FonteStore = (function () {
         range: oneOf(u.range, RANGES, '3m'),
         progRange: oneOf(u.progRange, PRANGES, 'all'),
       },
-      meta: { lastExport: ts(m.lastExport), snoozeBackup: ts(m.snoozeBackup), createdAt: ts(m.createdAt) || Date.now() },
+      meta: { methodSet: bool(m.methodSet, false), lastExport: ts(m.lastExport), snoozeBackup: ts(m.snoozeBackup), createdAt: ts(m.createdAt) || Date.now() },
     };
   }
 
