@@ -1,8 +1,8 @@
 /* Fonte — fonctionne hors ligne. L'app se met à jour toute seule en arrière-plan. */
-const VERSION = 'fonte-v4';
+const VERSION = 'fonte-v5';
 // les modèles photo ont leur propre cache, gardé d'une version à l'autre (18 Mo à ne pas retélécharger)
 const VENDOR = 'fonte-vendor-1';
-const SHELL = ['./', 'index.html', 'app.css', 'data.js', 'store.js', 'fx.js', 'charts.js', 'vision.js', 'app.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png'];
+const SHELL = ['./', 'index.html', 'app.css', 'data.js', 'store.js', 'fx.js', 'charts.js', 'body.js', 'vision.js', 'app.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

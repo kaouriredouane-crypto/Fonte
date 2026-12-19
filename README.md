@@ -5,9 +5,14 @@ App web installable sur iPhone (PWA), gratuite, qui marche hors ligne. Les donn�
 ## Fonctions
 - Séance en cours : séries charge × répétitions, valeurs de la dernière fois, records en direct, balayage pour valider ou supprimer une série, carte repliée quand l'exercice est fini, chrono de repos en pastille flottante, écran gardé allumé, vibrations (iOS 18+), « Annuler » après chaque suppression.
 - Coach : objectif du jour pour chaque exercice (double progression : +1 répétition jusqu'au haut de ta fourchette, puis la charge monte), séries remplies en un geste, séries d'échauffement calculées (40, 60, 80 %), types de séries (échauffement, dégressive, échec ; l'échauffement ne compte ni dans le volume ni dans les records), calculateur de disques avec barre dessinée, repos et fourchette propres à chaque exercice, note de réglage de la machine, affichage en kg ou en lb.
+- Méthode d'entraînement au choix (Half body, Push / Pull / Jambes, Full body, Split, personnalisée) : programmes types installés en un geste (avec « Annuler »), objectif de séances, rotation du programme du jour et répartition des séries par groupe dans le Bilan.
+- Accueil : programme du jour proposé selon ta rotation (Push → Pull → Jambes…), lancé en un geste.
+- Silhouette musculaire avant/arrière colorée selon tes séries des 7 derniers jours ; touche un muscle pour le détail.
+- Fin de séance : médaille animée pour les records, récap exercice par exercice avec la progression, muscles travaillés, image à partager générée sur le téléphone.
+- Rétrospective de l'année en 8 écrans façon « stories » (tonnes soulevées, heures, rituel, exercice n° 1, records, muscle star), à partager en image.
 - Bilan : volume de la période, anneaux de la semaine, indicateurs clés avec tendance, volume par semaine ou par mois, équilibre musculaire, jours d'entraînement, exercices phares, records récents.
 - Saisie par photo : photo de la machine (reconnue à partir de tes propres photos précédentes) puis photo de la charge (lecture du chiffre). Tout se fait sur le téléphone.
-- Programmes (Push, Pull, Jambes fournis, modifiables), historique avec carte d'activité, courbes de progression (1RM estimé, charge max, volume), records.
+- Programmes (Push, Pull, Jambes fournis, modifiables), historique avec carte d'activité cliquable, courbes de progression (1RM estimé, charge max, volume) avec période, tendance et record, records.
 - Bibliothèque de 69 exercices + exercices perso. Export / import de sauvegarde.
 
 ## Installer sur l'iPhone

@@ -110,5 +110,51 @@ window.FONTE_DATA = (function () {
     },
   ].map(p => ({ id: p.id, name: p.name, color: p.color, items: p.items.map(([exId, sets]) => ({ exId, sets })) }));
 
-  return { MUSCLES, EXERCISES, PROGRAMS };
+  // Méthodes d'entraînement : programmes types, rythme conseillé et groupes pour l'équilibre du Bilan
+  const P = (name, color, items) => ({ name, color, items: items.map(([exId, sets]) => ({ exId, sets })) });
+  const UPPER = ['pecs', 'dos', 'epaules', 'biceps', 'triceps'], LOWER = ['jambes', 'fessiers', 'mollets', 'abdos'];
+  const METHODS = [
+    {
+      id: 'half', name: 'Half body', sub: 'Haut du corps / bas du corps en alternance', perWeek: 4,
+      groups: [['Haut du corps', UPPER, '#FF6A3D'], ['Bas du corps', LOWER, '#3DDC97']],
+      programs: [
+        P('Haut A', '#FF6A3D', [['dc-barre', 4], ['rowing-barre', 4], ['dev-halteres', 3], ['tirage-vertical', 3], ['curl-halteres', 3], ['ext-poulie', 3]]),
+        P('Bas A', '#3DDC97', [['squat', 4], ['sdt-roumain', 3], ['presse', 3], ['leg-curl', 3], ['mollets-debout', 4], ['crunch-poulie', 3]]),
+        P('Haut B', '#3DA9FF', [['di-halteres', 4], ['tractions', 4], ['dev-militaire', 3], ['rowing-haltere', 3], ['elev-lat', 3], ['curl-marteau', 3], ['barre-front', 3]]),
+        P('Bas B', '#2FD3C9', [['hip-thrust', 4], ['fentes-bulgares', 3], ['leg-ext', 3], ['leg-curl-assis', 3], ['mollets-assis', 4], ['releve-jambes', 3]]),
+      ],
+    },
+    {
+      id: 'ppl', name: 'Push / Pull / Jambes', sub: 'Poussée, tirage, puis jambes', perWeek: 3,
+      groups: [['Push', ['pecs', 'epaules', 'triceps'], '#FF6A3D'], ['Pull', ['dos', 'biceps'], '#3DA9FF'], ['Jambes', LOWER, '#3DDC97']],
+      programs: PROGRAMS.map(p => ({ name: p.name, color: p.color, items: p.items })),
+    },
+    {
+      id: 'full', name: 'Full body', sub: 'Tout le corps à chaque séance', perWeek: 3,
+      groups: [['Haut du corps', UPPER, '#FF6A3D'], ['Bas du corps', LOWER, '#3DDC97']],
+      programs: [
+        P('Full A', '#FF6A3D', [['squat', 3], ['dc-barre', 3], ['rowing-barre', 3], ['dev-halteres', 3], ['curl-halteres', 2], ['crunch', 2]]),
+        P('Full B', '#3DA9FF', [['sdt', 3], ['di-halteres', 3], ['tractions', 3], ['fentes', 3], ['elev-lat', 3], ['ext-poulie', 2]]),
+        P('Full C', '#3DDC97', [['presse', 3], ['dc-halteres', 3], ['tirage-horizontal', 3], ['hip-thrust', 3], ['face-pull', 3], ['mollets-debout', 3]]),
+      ],
+    },
+    {
+      id: 'split', name: 'Split', sub: 'Un groupe musculaire par séance', perWeek: 5,
+      groups: [['Pecs', ['pecs'], '#FF6A3D'], ['Dos', ['dos'], '#3DA9FF'], ['Épaules', ['epaules'], '#8B7CFF'], ['Bras', ['biceps', 'triceps'], '#FF3D9A'], ['Jambes', LOWER, '#3DDC97']],
+      programs: [
+        P('Pecs', '#FF6A3D', [['dc-barre', 4], ['di-halteres', 3], ['ecarte-poulie', 3], ['dips', 3]]),
+        P('Dos', '#3DA9FF', [['tractions', 4], ['rowing-barre', 4], ['tirage-horizontal', 3], ['pull-over', 3], ['lombaires', 3]]),
+        P('Épaules', '#8B7CFF', [['dev-militaire', 4], ['elev-lat', 4], ['face-pull', 3], ['elev-front', 3], ['rowing-menton', 3]]),
+        P('Bras', '#FF3D9A', [['curl-barre', 4], ['barre-front', 4], ['curl-marteau', 3], ['ext-poulie', 3], ['curl-incline', 3], ['kickback', 3]]),
+        P('Jambes', '#3DDC97', [['squat', 4], ['presse', 3], ['leg-ext', 3], ['leg-curl', 3], ['hip-thrust', 3], ['mollets-debout', 4]]),
+      ],
+    },
+    {
+      id: 'custom', name: 'Personnalisée', sub: 'Tes propres programmes, dans ton ordre', perWeek: null,
+      groups: [['Haut du corps', UPPER, '#FF6A3D'], ['Bas du corps', LOWER, '#3DDC97']],
+      programs: [],
+    },
+  ];
+
+  return { MUSCLES, EXERCISES, PROGRAMS, METHODS };
 })();

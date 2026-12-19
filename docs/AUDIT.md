@@ -118,7 +118,7 @@ Sources d'inspiration (principes, pas copie) : la vitesse de saisie de Hevy et S
 | **1. Socle sûr** | S1 à S4, S6, B1, B3, B6, B8, B9, performance | court | fait |
 | **2. Sensations** | haptique iPhone, Wake Lock, transitions, ressorts, compteurs, pastille de repos, balayage des séries, annuler | moyen | fait (avec le Bilan) |
 | **3. Coach** | progression proposée, types de séries, échauffement, disques, repos par exercice, notes machine, kg/lb | moyen | fait |
-| **4. Wow** | silhouette musculaire, anneaux, courbes enrichies, écran de fin et image à partager, bilan | moyen à long | à faire |
+| **4. Wow** | silhouette musculaire, anneaux, courbes enrichies, écran de fin et image à partager, bilan | moyen à long | fait |
 | **5. Plus** | poids de corps, planning, superséries, sauvegarde chiffrée, CSV | moyen | à faire |
 
 Tout reste gratuit, sans serveur, hors ligne, et les données ne quittent pas le téléphone.
