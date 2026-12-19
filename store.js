@@ -1,0 +1,168 @@
+/* Fonte — stockage sur l'appareil et contrôle des données.
+   - IndexedDB en principal (plus de place que localStorage), localStorage en copie de secours.
+   - Toute donnée lue (stockage, sauvegarde importée) passe par sanitize() : types, bornes et
+     formats vérifiés, rien d'inattendu n'atteint l'affichage. */
+window.FonteStore = (function () {
+  'use strict';
+  const LS_KEY = 'fonte.v1';
+  const DB = 'fonte', OS = 'kv', K = 'state';
+  const { MUSCLES, EXERCISES } = window.FONTE_DATA;
+  const MUSCLE_IDS = new Set(MUSCLES.map(m => m.id));
+  const BASE_IDS = new Set(EXERCISES.map(e => e.id));
+  const EQUIP = ['Barre', 'Haltères', 'Machine', 'Poulie', 'Poids du corps', ''];
+  const TABS = ['seance', 'bilan', 'historique', 'progression', 'exercices'];
+  const METRICS = ['e1rm', 'max', 'volume'];
+  const RANGES = ['4w', '3m', '1y', 'all'];
+
+  /* ---------- IndexedDB ---------- */
+  let dbp = null;
+  function db() {
+    if (dbp) return dbp;
+    dbp = new Promise((res, rej) => {
+      if (!window.indexedDB) return rej(new Error('no idb'));
+      const r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(OS);
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+      r.onblocked = () => rej(new Error('blocked'));
+    }).catch(e => { dbp = null; throw e; });
+    return dbp;
+  }
+  async function idbGet() {
+    const d = await db();
+    return new Promise((res, rej) => { const t = d.transaction(OS, 'readonly').objectStore(OS).get(K); t.onsuccess = () => res(t.result || null); t.onerror = () => rej(t.error); });
+  }
+  async function idbPut(v) {
+    const d = await db();
+    return new Promise((res, rej) => { const tx = d.transaction(OS, 'readwrite'); tx.objectStore(OS).put(v, K); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+  }
+  function lsGet() { try { const r = localStorage.getItem(LS_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+
+  /** Lit l'état le plus récent entre IndexedDB et la copie localStorage. */
+  async function load() {
+    let a = null, b = lsGet();
+    try { a = await idbGet(); } catch (e) { a = null; }
+    if (a && b) return (b.savedAt || 0) > (a.savedAt || 0) ? b : a;
+    return a || b;
+  }
+  /** Écrit l'état. Renvoie false si rien n'a pu être écrit. */
+  async function save(state) {
+    // copie synchrone d'abord : elle aboutit même si l'app est fermée juste après
+    let lsOk = false;
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); lsOk = true; } catch (e) { /* plein */ }
+    let idbOk = false;
+    try { await idbPut(state); idbOk = true; } catch (e) { /* IndexedDB indisponible */ }
+    // localStorage plein mais IndexedDB à jour : on retire la copie devenue périmée
+    if (!lsOk && idbOk) try { localStorage.removeItem(LS_KEY); } catch (e) { }
+    return lsOk || idbOk;
+  }
+  async function clear() {
+    try { localStorage.removeItem(LS_KEY); } catch (e) { }
+    try { const d = await db(); await new Promise(res => { const tx = d.transaction(OS, 'readwrite'); tx.objectStore(OS).delete(K); tx.oncomplete = res; tx.onerror = res; }); } catch (e) { }
+  }
+
+  /* ---------- Validation ---------- */
+  const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
+  const arr = (x, max) => Array.isArray(x) ? x.slice(0, max) : [];
+  const str = (x, max, def = '') => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, max) : def;
+  const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+  const id = x => typeof x === 'string' && ID_RE.test(x) ? x : null;
+  const color = (x, def) => typeof x === 'string' && /^#[0-9a-fA-F]{6}$/.test(x) ? x : def;
+  const nb = (x, lo, hi) => { const n = typeof x === 'number' ? x : (typeof x === 'string' && x.trim() !== '' ? Number(x) : NaN); return isFinite(n) ? Math.min(hi, Math.max(lo, n)) : null; };
+  const T_MIN = Date.UTC(2000, 0, 1), T_MAX = Date.UTC(2100, 0, 1);
+  const ts = x => { const n = nb(x, T_MIN, T_MAX); return n == null ? null : Math.round(n); };
+  const bool = (x, def) => typeof x === 'boolean' ? x : def;
+  const oneOf = (x, list, def) => list.includes(x) ? x : def;
+
+  function cleanSet(s, live) {
+    if (!isObj(s)) return null;
+    const w = nb(s.w, 0, 2000), r = nb(s.r, 0, 1000);
+    const out = { w: w == null ? (live ? null : 0) : Math.round(w * 100) / 100, r: r == null ? null : Math.round(r), done: live ? s.done === true : true };
+    if (!live && !out.r) return null;
+    if (live && s.pr === true) out.pr = true;
+    return out;
+  }
+  function cleanWorkout(w, knownEx) {
+    if (!isObj(w)) return null;
+    const wid = id(w.id), start = ts(w.start); if (!wid || !start) return null;
+    let end = ts(w.end); if (!end || end < start || end - start > 864e5) end = start + 3600e3;
+    const exercises = arr(w.exercises, 60).map(e => {
+      if (!isObj(e) || !knownEx(e.exId)) return null;
+      const sets = arr(e.sets, 60).map(s => cleanSet(s, false)).filter(Boolean);
+      return sets.length ? { exId: e.exId, note: str(e.note, 500), sets } : null;
+    }).filter(Boolean);
+    if (!exercises.length) return null;
+    const prs = arr(w.prs, 60).filter(isObj).filter(p => knownEx(p.exId)).map(p => ({ exId: p.exId, kind: str(p.kind, 40), val: str(p.val, 40), name: str(p.name, 80) }));
+    return { id: wid, name: str(w.name, 80, 'Séance') || 'Séance', start, end, note: str(w.note, 2000), exercises, prs };
+  }
+  function cleanActive(a, knownEx) {
+    if (!isObj(a)) return null;
+    const aid = id(a.id), start = ts(a.start); if (!aid || !start) return null;
+    const exercises = arr(a.exercises, 60).map(e => {
+      if (!isObj(e) || !knownEx(e.exId)) return null;
+      const sets = arr(e.sets, 60).map(s => cleanSet(s, true)).filter(Boolean);
+      return { uid: id(e.uid) || Math.random().toString(36).slice(2, 10), exId: e.exId, note: str(e.note, 500), sets: sets.length ? sets : [{ w: null, r: null, done: false }], collapsed: e.collapsed === true };
+    }).filter(Boolean);
+    let rest = null;
+    if (isObj(a.rest)) { const end = ts(a.rest.end), total = nb(a.rest.total, 5, 3600); if (end && total) rest = { end, total, fired: a.rest.fired === true }; }
+    return { id: aid, name: str(a.name, 80, 'Séance'), start, note: str(a.note, 2000), color: color(a.color, null), exercises, rest };
+  }
+
+  /**
+   * Rend un état sûr à partir de données non fiables (stockage ou fichier importé).
+   * Ce qui est invalide est écarté ou remplacé par une valeur par défaut.
+   */
+  function sanitize(d, defaults) {
+    const base = defaults();
+    if (!isObj(d)) return base;
+    const custom = arr(d.custom, 500).filter(isObj).map(e => {
+      const eid = id(e.id); if (!eid || BASE_IDS.has(eid)) return null;
+      const name = str(e.name, 60).trim(); if (!name) return null;
+      return { id: eid, name, muscle: oneOf(e.muscle, [...MUSCLE_IDS], 'abdos'), equip: oneOf(e.equip, EQUIP, ''), custom: true, archived: e.archived === true };
+    }).filter(Boolean);
+    const exSet = new Set([...BASE_IDS, ...custom.map(e => e.id)]);
+    const knownEx = x => typeof x === 'string' && exSet.has(x);
+    const programs = Array.isArray(d.programs) ? arr(d.programs, 100).filter(isObj).map(p => {
+      const pid = id(p.id); if (!pid) return null;
+      const items = arr(p.items, 40).filter(isObj).filter(i => knownEx(i.exId)).map(i => ({ exId: i.exId, sets: Math.round(nb(i.sets, 1, 12) || 3) }));
+      return { id: pid, name: str(p.name, 60, 'Programme') || 'Programme', color: color(p.color, '#FF6A3D'), items };
+    }).filter(Boolean) : base.programs;
+    const seen = new Set();
+    const workouts = arr(d.workouts, 20000).map(w => cleanWorkout(w, knownEx)).filter(w => w && !seen.has(w.id) && seen.add(w.id));
+    const s = isObj(d.settings) ? d.settings : {};
+    const u = isObj(d.ui) ? d.ui : {};
+    const m = isObj(d.meta) ? d.meta : {};
+    return {
+      v: 2,
+      savedAt: ts(d.savedAt) || 0,
+      custom, programs, workouts,
+      active: cleanActive(d.active, knownEx),
+      settings: {
+        rest: Math.round(nb(s.rest, 15, 600) || base.settings.rest),
+        sound: bool(s.sound, base.settings.sound),
+        autoRest: bool(s.autoRest, base.settings.autoRest),
+        wakeLock: bool(s.wakeLock, base.settings.wakeLock),
+        haptics: bool(s.haptics, base.settings.haptics),
+        weeklyGoal: Math.round(nb(s.weeklyGoal, 1, 7) || base.settings.weeklyGoal),
+      },
+      ui: {
+        tab: oneOf(u.tab, TABS, 'seance'),
+        progEx: knownEx(u.progEx) ? u.progEx : null,
+        metric: oneOf(u.metric, METRICS, 'e1rm'),
+        muscle: u.muscle === 'all' || MUSCLE_IDS.has(u.muscle) ? u.muscle : 'all',
+        hideInstall: bool(u.hideInstall, false),
+        range: oneOf(u.range, RANGES, '3m'),
+      },
+      meta: { lastExport: ts(m.lastExport), snoozeBackup: ts(m.snoozeBackup), createdAt: ts(m.createdAt) || Date.now() },
+    };
+  }
+
+  /** Vérifie les empreintes photo importées : identifiant d'exercice et vecteur base64 de 512 octets. */
+  function sanitizeVision(list) {
+    return arr(list, 4000).filter(isObj).filter(x => id(x.exId) && typeof x.v === 'string' && x.v.length <= 700 && /^[A-Za-z0-9+/=]+$/.test(x.v)).filter(x => {
+      try { return atob(x.v).length === 512; } catch (e) { return false; }
+    }).map(x => ({ exId: x.exId, v: x.v, t: ts(x.t) || Date.now() }));
+  }
+
+  return { load, save, clear, sanitize, sanitizeVision };
+})();
