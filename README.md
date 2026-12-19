@@ -10,6 +10,10 @@ App web installable sur iPhone (PWA), gratuite, qui marche hors ligne. Les donn�
 - Silhouette musculaire avant/arrière colorée selon tes séries des 7 derniers jours ; touche un muscle pour le détail.
 - Fin de séance : médaille animée pour les records, récap exercice par exercice avec la progression, muscles travaillés, image à partager générée sur le téléphone.
 - Rétrospective de l'année en 8 écrans façon « stories » (tonnes soulevées, heures, rituel, exercice n° 1, records, muscle star), à partager en image.
+- Corps : poids et mensurations (taille, poitrine, bras, cuisse, masse grasse) avec courbe et évolution, dans Progrès.
+- Planning : jours d'entraînement de la semaine, affichés sur l'accueil (« Repos prévu · prochaine séance lundi »).
+- Superséries : deux exercices (ou plus) enchaînés, repos seulement après le dernier ; conservées dans l'historique et les programmes.
+- Exports : sauvegarde complète, sauvegarde chiffrée par mot de passe (AES-GCM 256 bits, clé PBKDF2), tableur CSV des séances et des mesures. Rien ne passe par Internet.
 - Bilan : volume de la période, anneaux de la semaine, indicateurs clés avec tendance, volume par semaine ou par mois, équilibre musculaire, jours d'entraînement, exercices phares, records récents.
 - Saisie par photo : photo de la machine (reconnue à partir de tes propres photos précédentes) puis photo de la charge (lecture du chiffre). Tout se fait sur le téléphone.
 - Programmes (Push, Pull, Jambes fournis, modifiables), historique avec carte d'activité cliquable, courbes de progression (1RM estimé, charge max, volume) avec période, tendance et record, records.
