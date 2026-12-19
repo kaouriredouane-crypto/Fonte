@@ -240,7 +240,7 @@ svg { display: block; }
 .restbar .ring circle { fill: none; stroke-width: 5; }
 .restbar .ring .bg { stroke: rgba(255,255,255,.08); }
 .restbar .ring .fg { stroke: url(#restgrad); stroke-linecap: round; transition: stroke-dashoffset .25s linear; }
-.restbar .ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--text-2); }
+.restbar .ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 8.5px; letter-spacing: .04em; font-weight: 800; color: var(--text-2); }
 .restbar .rt { flex: 1; }
 .restbar .rt b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; display: block; line-height: 1; }
 .restbar .rt span { font-size: 12.5px; color: var(--text-2); font-weight: 600; }
