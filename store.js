@@ -189,6 +189,7 @@ window.FonteStore = (function () {
         unit: oneOf(s.unit, ['kg', 'lb'], 'kg'),
         coach: bool(s.coach, base.settings.coach),
         gymOnly: bool(s.gymOnly, false),
+        ranks: bool(s.ranks, false),
         method: oneOf(s.method, METHODS.map(x => x.id), 'ppl'),
         plan: [...new Set(arr(s.plan, 7).filter(x => Number.isInteger(x) && x >= 0 && x <= 6))].sort(),
         bar: oneOf(s.bar, s.unit === 'lb' ? [45, 35, 25] : [20, 15, 10], s.unit === 'lb' ? 45 : 20),

@@ -9,6 +9,8 @@ App web installable sur iPhone (PWA), gratuite, qui marche hors ligne. Les donn�
 - Séances passées : correction d'une séance et ajout d'une séance oubliée, avec recalcul des records qui suivent.
 - Ma salle (onglet Exercices) : on filme le tour de la salle ou on choisit plusieurs photos, l'app repère chaque machine et propose un nom, on confirme. Fiche par machine : photo, un ou plusieurs exercices, réglages, pas de charge, poids à vide. La vidéo n'est ni envoyée ni gardée.
 - Exercices filtrés selon la salle, programmes adaptés aux machines présentes, et « Machine prise ? Remplacer » pendant la séance.
+- Exercices illustrés : les 73 exercices de base sont dessinés et animés par l'app (silhouette articulée en SVG, muscle principal en couleur), sans image à télécharger.
+- Rangs, en option (Réglages) : de Fer à Diamant, selon la régularité et les records, jamais le poids soulevé.
 - Coach : objectif du jour pour chaque exercice (double progression : +1 répétition jusqu'au haut de ta fourchette, puis la charge monte), séries remplies en un geste, séries d'échauffement calculées (40, 60, 80 %), types de séries (échauffement, dégressive, échec ; l'échauffement ne compte ni dans le volume ni dans les records), calculateur de disques avec barre dessinée, repos et fourchette propres à chaque exercice, note de réglage de la machine, affichage en kg ou en lb.
 - Méthode d'entraînement au choix (Half body, Push / Pull / Jambes, Full body, Split, personnalisée) : programmes types installés en un geste (avec « Annuler »), objectif de séances, rotation du programme du jour et répartition des séries par groupe dans le Bilan.
 - Accueil : programme du jour proposé selon ta rotation (Push → Pull → Jambes…), lancé en un geste.
