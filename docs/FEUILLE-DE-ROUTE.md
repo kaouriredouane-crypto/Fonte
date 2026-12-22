@@ -1,6 +1,6 @@
 # Fonte : audit externe et feuille de route (22 décembre 2026)
 
-Statut : correctif de la photo et **lots A à D faits**. Lot E à valider.
+Statut : correctif de la photo et **lots A à E faits**.
 
 Méthode : lecture du code, tests dans un iPhone 13 simulé (Chromium), pannes provoquées, 2 681 photos de machines étiquetées.
 Limite : aucun essai sur un vrai iPhone avec Safari. La séance du 22 décembre est le premier retour réel.
@@ -96,9 +96,9 @@ Fonte garde ses avantages : toutes les séries visibles, coach, repos automatiqu
 1. Illustrations originales des exercices
 2. Rangs en option
 
-### Lot E : fond technique
-1. `app.js` découpé par écran, protégé par les tests du lot A
-2. Historique chargé au fil du défilement
+### Lot E : fond technique (fait le 22 décembre 2026)
+1. `app.js` découpé en 13 fichiers dans `app/`, un par écran, protégé par les tests
+2. Historique chargé au fil du défilement : 1 000 séances, 156 ms → 19 ms (mesure sur ordinateur)
 
 ## 7. Ce que je déconseille
 
