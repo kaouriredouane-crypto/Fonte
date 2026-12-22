@@ -164,12 +164,14 @@ window.FonteIllus = (function () {
     return L;
   }
   const has = id => Object.prototype.hasOwnProperty.call(E, id);
-  const STEPS = 8, still = matchMedia('(prefers-reduced-motion: reduce)');
+  const STEPS = 8;
+  // relu à chaque dessin : Safari ne met pas toujours à jour un objet créé au chargement
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cache = {};
   /** SVG d'un exercice. anim : mouvement en boucle ; sinon, pose la plus parlante. */
   function svg(id, muscle, color, anim) {
     if (!has(id)) return '';
-    const go = anim && !still.matches, key = `${id}|${muscle}|${color}|${go}`; if (cache[key]) return cache[key];
+    const go = anim && !still(), key = `${id}|${muscle}|${color}|${go}`; if (cache[key]) return cache[key];
     const d = E[id], one = pose(d, d.ha ? .6 : .12), fr = go ? [...Array(STEPS + 1)].map((_, i) => pose(d, (1 - Math.cos(Math.PI * i / STEPS)) / 2)) : null;
     const fixed = [['il-f', 'M4 91.5H96']].concat((d.p || []).filter(q => q[0] !== 'link').map(q => [{ pad: 'il-p', leg: 'il-k', bar: 'il-g2' }[q[0]], `M${q[1]} ${q[2]}L${q[3]} ${q[4]}`]));
     const mv = layers(d, muscle).map(([c, fn]) => {

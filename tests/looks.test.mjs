@@ -7,8 +7,7 @@ before(async () => { srv = await serve(); browser = await launch(); });
 after(async () => { await browser.close(); srv.close(); });
 
 test('chaque exercice de base a son dessin, sans valeur invalide, animé ou non', async () => {
-  const { page, ctx, errors } = await open(browser, srv.url);
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const { page, ctx, errors } = await open(browser, srv.url, { motion: 'no-preference' });
   const r = await page.evaluate(() => FONTE_DATA.EXERCISES.map(e => {
     const a = FonteIllus.svg(e.id, e.muscle, '#ff0000', true), b = FonteIllus.svg(e.id, e.muscle, '#ff0000');
     // Safari n'anime un tracé que si toutes ses étapes ont la même structure
@@ -17,7 +16,16 @@ test('chaque exercice de base a son dessin, sans valeur invalide, animé ou non'
   }));
   assert.deepEqual(r.filter(x => !x.ok).map(x => x.id), []); assert.ok(r.length >= 73);
   assert.deepEqual(await page.evaluate(() => FonteIllus.ids.filter(i => !FONTE_DATA.EXERCISES.some(e => e.id === i))), []);
+  // le navigateur fait vraiment bouger le tracé : la tête descend et remonte
+  await page.click('.tab[data-tab="exercices"]'); await page.click('#ex-list [data-id="squat"]'); await page.waitForSelector('.ex-hero svg');
+  await page.waitForFunction(() => { const y = document.querySelector('.ex-hero .il-h').getBBox().y; window.y0 = window.y0 ?? y; return Math.abs(y - window.y0) > 5; });
   assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('animations réduites : dessin fixe', async () => {
+  const { page, ctx } = await open(browser, srv.url);
+  assert.equal(await page.evaluate(() => FonteIllus.svg('squat', 'jambes', '#ff0000', true).includes('<animate')), false);
+  await ctx.close();
 });
 
 test('exercice perso : initiales à la place du dessin', async () => {
