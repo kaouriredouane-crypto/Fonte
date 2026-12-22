@@ -21,6 +21,7 @@ test('tous les onglets s\'affichent sans erreur ni requête externe', async () =
 test('une séance se saisit, survit à un rechargement et entre dans l\'historique', async () => {
   const { page, ctx, errors } = await open(browser, srv.url, { state: history() });
   await page.click('.prog [data-a="start-prog"] >> nth=0');
+  await page.click('[data-a="sess-view"]');
   await page.fill('.set-row [data-f="w"] >> nth=0', '95,5');
   await page.fill('.set-row [data-f="r"] >> nth=0', '8');
   await page.click('.set-row .check >> nth=0');

@@ -1,6 +1,6 @@
 # Fonte : audit externe et feuille de route (22 décembre 2026)
 
-Statut : correctif de la photo et **lot A faits**. Lots B à E à valider un par un.
+Statut : correctif de la photo et **lots A et B faits**. Lots C à E à valider un par un.
 
 Méthode : lecture du code, tests dans un iPhone 13 simulé (Chromium), pannes provoquées, 2 681 photos de machines étiquetées.
 Limite : aucun essai sur un vrai iPhone avec Safari. La séance du 22 décembre est le premier retour réel.
@@ -74,7 +74,7 @@ Fonte garde ses avantages : toutes les séries visibles, coach, repos automatiqu
 
 *Réussi si* : la panne du 19 décembre serait bloquée avant publication.
 
-### Lot B : saisie en séance
+### Lot B : saisie en séance (fait le 22 décembre 2026)
 1. Mode focus avec règles graduées, dernière série, meilleur poids et objectif
 2. Zones tactiles d'au moins 44 px
 3. Correction d'une séance passée et ajout d'une séance oubliée
