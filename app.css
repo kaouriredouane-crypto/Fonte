@@ -1115,7 +1115,7 @@ body.focus-view .restbar { bottom: auto; top: calc(var(--safe-top) + 70px); heig
 body.focus-view .restbar .ring { width: 40px; height: 40px; }
 body.focus-view .restbar .rest-t { font-size: 22px; }
 body.focus-view .restbar.compact { height: 48px; border-radius: 999px; padding: 4px 16px 4px 5px; }
-body.focus-view:has(#restbar:not(.out)) .wo-summary { opacity: 0; }
+body.focus-view:has(#restbar:not(.out):not([hidden])) .wo-summary { opacity: 0; }
 
 /* ---------- Ma salle ---------- */
 .gym-vid { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }

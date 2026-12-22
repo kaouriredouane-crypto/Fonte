@@ -2,10 +2,10 @@
    L'app est servie depuis un cache complet : tous ses fichiers viennent de la même version.
    Une nouvelle version est téléchargée à part, chaque fichier est vérifié, puis elle attend l'accord de l'utilisateur. */
 // --- bloc écrit par « npm run release », ne pas modifier à la main ---
-const VERSION = 'fonte-1.11.0-3cbe33d8';
+const VERSION = 'fonte-1.11.0-ca90f32a';
 const FILES = {
   'index.html': '9a99fd623adc6500',
-  'app.css': '34fb012f2ee00333',
+  'app.css': '87c7cf959fa0ad8e',
   'app.js': 'cdb6fe868c1c7ae9',
   'body.js': '3a0661f160de3284',
   'charts.js': '0e9fc2aa336761fb',
