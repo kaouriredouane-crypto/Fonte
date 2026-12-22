@@ -2,11 +2,11 @@
    L'app est servie depuis un cache complet : tous ses fichiers viennent de la même version.
    Une nouvelle version est téléchargée à part, chaque fichier est vérifié, puis elle attend l'accord de l'utilisateur. */
 // --- bloc écrit par « npm run release », ne pas modifier à la main ---
-const VERSION = 'fonte-1.8.0-3d077aae';
+const VERSION = 'fonte-1.9.0-c73c460b';
 const FILES = {
-  'index.html': 'fa9edace9f1d010b',
-  'app.css': 'dd842febcc250975',
-  'app.js': 'af4dfb1c1f95f4fa',
+  'index.html': 'd02ff76bd78351d9',
+  'app.css': 'be4286041226807a',
+  'app.js': '2e66c44dde137c9a',
   'body.js': '3a0661f160de3284',
   'charts.js': '0e9fc2aa336761fb',
   'data.js': 'cb86dff0f4054e75',
@@ -15,7 +15,8 @@ const FILES = {
   'icons/apple-touch-icon.png': '03b4d6749304fb34',
   'icons/icon-192.png': 'd871403a1188eb0e',
   'manifest.webmanifest': 'aab34b761bbdf8cd',
-  'store.js': '141f691f03d842c3',
+  'ruler.js': '73ad3b7c56cd454c',
+  'store.js': '69aa42be0894d26b',
   'vision.js': 'a9fc6c1b70345ec4',
 };
 // --- fin du bloc ---

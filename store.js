@@ -77,6 +77,7 @@ window.FonteStore = (function () {
   const ss = x => typeof x === 'string' && /^[A-Za-z0-9]{1,12}$/.test(x) ? x : null; // groupe de supersérie
   const withSs = (o, x) => { const g = ss(x); if (g) o.ss = g; return o; };
 
+  const STEPS = [1, 1.25, 2, 2.5, 5, 10];
   const SET_TYPES = ['w', 'd', 'f']; // échauffement, dégressive, jusqu'à l'échec (absent = série normale)
   function cleanSet(s, live) {
     if (!isObj(s)) return null;
@@ -110,7 +111,7 @@ window.FonteStore = (function () {
     }).filter(Boolean);
     let rest = null;
     if (isObj(a.rest)) { const end = ts(a.rest.end), total = nb(a.rest.total, 5, 3600); if (end && total) rest = { end, total, fired: a.rest.fired === true }; }
-    return { id: aid, name: str(a.name, 80, 'Séance'), start, note: str(a.note, 2000), color: color(a.color, null), exercises, rest };
+    return { id: aid, name: str(a.name, 80, 'Séance'), start, note: str(a.note, 2000), color: color(a.color, null), exercises, rest, focus: id(a.focus) };
   }
 
   /**
@@ -144,6 +145,9 @@ window.FonteStore = (function () {
       if (lo && hi && lo <= hi) { out.lo = lo; out.hi = hi; }
       const rest = nb(p.rest, 15, 600); if (rest) out.rest = Math.round(rest);
       const note = str(p.note, 200).trim(); if (note) out.note = note;
+      if (STEPS.includes(p.inc)) out.inc = p.inc; // pas de la charge, en kg
+      const base = nb(p.base, 0, 300); if (base) out.base = Math.round(base * 100) / 100; // poids de la machine à vide, en kg
+      if (p.one === true) out.one = true; // disques d'un seul côté
       if (Object.keys(out).length) exPrefs[k] = out;
     });
     // poids de corps et mensurations
@@ -177,6 +181,7 @@ window.FonteStore = (function () {
       },
       ui: {
         tab: oneOf(u.tab, TABS, 'seance'),
+        sessView: oneOf(u.sessView, ['focus', 'list'], 'focus'),
         progEx: knownEx(u.progEx) ? u.progEx : null,
         metric: oneOf(u.metric, METRICS, 'e1rm'),
         muscle: u.muscle === 'all' || MUSCLE_IDS.has(u.muscle) ? u.muscle : 'all',
@@ -196,5 +201,5 @@ window.FonteStore = (function () {
     }).map(x => ({ exId: x.exId, v: x.v, t: ts(x.t) || Date.now() }));
   }
 
-  return { load, save, clear, sanitize, sanitizeVision, readKey: idbGet, writeKey: (k, v) => idbPut(v, k) };
+  return { STEPS, load, save, clear, sanitize, sanitizeVision, readKey: idbGet, writeKey: (k, v) => idbPut(v, k) };
 })();
