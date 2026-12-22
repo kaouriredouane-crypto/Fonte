@@ -29,13 +29,13 @@ window.FonteStore = (function () {
     }).catch(e => { dbp = null; throw e; });
     return dbp;
   }
-  async function idbGet() {
+  async function idbGet(k = K) {
     const d = await db();
-    return new Promise((res, rej) => { const t = d.transaction(OS, 'readonly').objectStore(OS).get(K); t.onsuccess = () => res(t.result || null); t.onerror = () => rej(t.error); });
+    return new Promise((res, rej) => { const t = d.transaction(OS, 'readonly').objectStore(OS).get(k); t.onsuccess = () => res(t.result || null); t.onerror = () => rej(t.error); });
   }
-  async function idbPut(v) {
+  async function idbPut(v, k = K) {
     const d = await db();
-    return new Promise((res, rej) => { const tx = d.transaction(OS, 'readwrite'); tx.objectStore(OS).put(v, K); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+    return new Promise((res, rej) => { const tx = d.transaction(OS, 'readwrite'); tx.objectStore(OS).put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
   }
   function lsGet() { try { const r = localStorage.getItem(LS_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
 
@@ -196,5 +196,5 @@ window.FonteStore = (function () {
     }).map(x => ({ exId: x.exId, v: x.v, t: ts(x.t) || Date.now() }));
   }
 
-  return { load, save, clear, sanitize, sanitizeVision };
+  return { load, save, clear, sanitize, sanitizeVision, readKey: idbGet, writeKey: (k, v) => idbPut(v, k) };
 })();
