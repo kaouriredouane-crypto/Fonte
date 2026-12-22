@@ -16,10 +16,14 @@ const active = (page, fn) => page.evaluate(`(${fn})(__fonte.state.active)`);
 
 test('un par un : la série proposée se valide en un geste, puis l\'exercice suivant arrive', async () => {
   const { page, ctx, errors } = await start([{ exId: 'dc-barre', sets: 2 }, { exId: 'squat', sets: 1 }]);
+  // le résumé ne s'efface que lorsque la pastille de repos prend sa place
+  const seen = () => page.evaluate(() => getComputedStyle(document.querySelector('#wo-sum')).opacity);
+  assert.equal(await seen(), '1');
   // dernière séance : 45 kg × 10, 9, 8 ; objectif du coach : une répétition de plus
   await page.click('[data-a="fo-ok"]'); await page.click('[data-a="fo-ok"]');
   assert.deepEqual(await active(page, 'a => a.exercises[0].sets.map(s => [s.w, s.r, s.done])'), [[45, 11, true], [45, 10, true]]);
   await page.waitForFunction(() => /Squat/.test(document.querySelector('.fo h2').textContent));
+  assert.equal(await seen(), '0');
   // la pastille de repos ne doit pas couvrir le bouton
   const hit = await page.evaluate(() => { const r = document.querySelector('[data-a="fo-ok"]').getBoundingClientRect(), b = document.querySelector('#restbar').getBoundingClientRect(); return !(b.bottom <= r.top || b.top >= r.bottom); });
   assert.equal(hit, false);

@@ -23,8 +23,8 @@ export async function serve(tweak = (p, b) => b) {
 export const launch = () => playwright[BROWSER].launch();
 
 /** Ouvre l'app dans un iPhone 13 simulé. `state` : données de départ. */
-export async function open(browser, url, { state, init, sw = 'block', path = '' } = {}) {
-  const ctx = await browser.newContext({ ...playwright.devices['iPhone 13'], defaultBrowserType: undefined, deviceScaleFactor: 1, serviceWorkers: sw, reducedMotion: 'reduce' });
+export async function open(browser, url, { state, init, sw = 'block', path = '', motion = 'reduce' } = {}) {
+  const ctx = await browser.newContext({ ...playwright.devices['iPhone 13'], defaultBrowserType: undefined, deviceScaleFactor: 1, serviceWorkers: sw, reducedMotion: motion });
   const page = await ctx.newPage();
   page.setDefaultTimeout(15000);
   const errors = [];

@@ -1115,7 +1115,7 @@ body.focus-view .restbar { bottom: auto; top: calc(var(--safe-top) + 70px); heig
 body.focus-view .restbar .ring { width: 40px; height: 40px; }
 body.focus-view .restbar .rest-t { font-size: 22px; }
 body.focus-view .restbar.compact { height: 48px; border-radius: 999px; padding: 4px 16px 4px 5px; }
-body.focus-view:has(#restbar:not(.out)) .wo-summary { opacity: 0; }
+body.focus-view:has(#restbar:not(.out):not([hidden])) .wo-summary { opacity: 0; }
 
 /* ---------- Ma salle ---------- */
 .gym-vid { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
@@ -1164,3 +1164,49 @@ body.focus-view:has(#restbar:not(.out)) .wo-summary { opacity: 0; }
 .ad-row { padding: 14px; margin-bottom: 10px; }
 .ad-row > b { display: block; margin-bottom: 10px; font-size: 16px; }
 .prog .miss { color: #FFB86B; }
+
+/* ---------- Illustrations des exercices ---------- */
+.il { display: block; width: 100%; height: 100%; overflow: visible; }
+.il path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.il-f { stroke: rgba(255, 255, 255, .12); stroke-width: 1.5; }
+.il-k { stroke: #4A4A5C; stroke-width: 2.4; }
+.il-p { stroke: #5E5E74; stroke-width: 5; }
+.il-c { stroke: #7C7C92; stroke-width: 1.1; }
+.il-b { stroke: #6E7088; stroke-width: 5.4; }
+.il-l { stroke: #A9ABC2; stroke-width: 6; }
+.il-t { stroke: #A9ABC2; stroke-width: 9; }
+.il .il-t { fill: #A9ABC2; stroke-width: 7; }
+.il .il-h { fill: #F1F1F7; stroke: none; }
+.il-a { stroke: #F6F6FB; stroke-width: 4.8; }
+.il .il-m { stroke: var(--m); fill: var(--m); stroke-width: 4.4; }
+.il-w { stroke: #8E8EA6; stroke-width: 2.6; }
+.il .il-w { fill: #2B2B3A; fill-opacity: .86; }
+.il .il-g { fill: #E9E9F2; stroke: none; }
+.il-g2 { stroke: #A9A9BE; stroke-width: 3; }
+.il-d { stroke: #A9A9BE; stroke-width: 6.5; }
+.il-r { stroke: #5E5E74; stroke-width: 1; }
+.il .il-r { fill: #6C6C84; }
+.ex-item .av.pic, .lift .av.pic { width: 52px; height: 52px; padding: 2px; background: var(--card-2); overflow: hidden; }
+.ex-hero { width: 200px; height: 200px; margin: 0 auto 12px; padding: 10px; border-radius: 28px; background: radial-gradient(circle at 50% 40%, #232332, #15151d); border: 1px solid var(--line); }
+.fo-nm { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.fo-nm > div { min-width: 0; }
+.fo-il { width: 48px; height: 48px; flex: none; border-radius: 16px; background: var(--card-2); padding: 3px; overflow: hidden; }
+.fo-nm:has(.fo-il) { text-align: left; justify-content: flex-start; }
+.gy-no .il { width: 86%; height: 86%; }
+.gy-no .il path { stroke-linecap: round; }
+
+/* ---------- Rangs (option) ---------- */
+.rank { display: flex; align-items: center; gap: 16px; padding: 16px; margin-bottom: 14px; width: 100%; text-align: left; }
+.rank .rk-b { width: 64px; height: 72px; flex: none; filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--rk) 45%, transparent)); }
+.rk-tx { flex: 1; min-width: 0; }
+.rk-tx b { font-size: 20px; font-weight: 850; letter-spacing: -.02em; }
+.rk-tx span { display: block; font-size: 13.5px; color: var(--text-2); margin-top: 6px; }
+.rk-bar { height: 8px; border-radius: 4px; background: var(--line-2); overflow: hidden; margin-top: 8px; }
+.rk-bar i { display: block; height: 100%; border-radius: 4px; background: var(--rk); }
+.rk-list { display: grid; gap: 6px; margin: 14px 0; }
+.rk-list > div { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; background: var(--card-2); opacity: .5; }
+.rk-list > div.on { opacity: 1; }
+.rk-list svg { width: 32px; height: 36px; }
+.rk-list b { flex: 1; }
+.rk-up { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px 0 16px; font-weight: 750; animation: pop .6s var(--spring) .5s both; }
+.rk-up svg { width: 44px; height: 50px; }

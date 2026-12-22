@@ -1,6 +1,6 @@
 # Fonte : audit externe et feuille de route (22 décembre 2026)
 
-Statut : correctif de la photo et **lots A, B et C faits**. Lots D et E à valider un par un.
+Statut : correctif de la photo et **lots A à D faits**. Lot E à valider.
 
 Méthode : lecture du code, tests dans un iPhone 13 simulé (Chromium), pannes provoquées, 2 681 photos de machines étiquetées.
 Limite : aucun essai sur un vrai iPhone avec Safari. La séance du 22 décembre est le premier retour réel.
@@ -92,7 +92,7 @@ Fonte garde ses avantages : toutes les séries visibles, coach, repos automatiqu
 
 *Réussi si* : 20 machines enregistrées en moins de 10 minutes.
 
-### Lot D : identité visuelle
+### Lot D : identité visuelle (fait le 22 décembre 2026)
 1. Illustrations originales des exercices
 2. Rangs en option
 
