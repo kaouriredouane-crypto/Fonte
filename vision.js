@@ -79,6 +79,9 @@ window.FonteVision = (function () {
   }
   function thumb(src) { return squareCrop(src, 96).toDataURL('image/jpeg', 0.6); }
 
+  /** Photo gardée dans la fiche d'une machine. */
+  function shot(src) { return squareCrop(src, 320).toDataURL('image/jpeg', 0.7); }
+
   /* ---------- Machine recognition ---------- */
   let fe = null, fePending = null;
   async function loadModel(backend, onStep) {
@@ -138,29 +141,45 @@ window.FonteVision = (function () {
   }
   const cos = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 
+  const keyOf = s => s.mId || s.exId; // une machine de « Ma salle », sinon un exercice
+  /** Machines et exercices déjà appris, du plus ressemblant au moins ressemblant. */
+  function match(v) {
+    const best = {};
+    samples.forEach(s => {
+      const score = cos(v, s._v || (s._v = unpack(s.v))), k = keyOf(s);
+      if (!best[k] || score > best[k].score) best[k] = { exId: s.exId, mId: s.mId || null, score };
+    });
+    return Object.values(best).sort((a, b) => b.score - a.score).slice(0, 3);
+  }
+  /** Types de machine probables, même sans rien avoir appris : [{ name, exIds, p }] ou { skip: 'cardio' | 'libre' }. */
+  let W = null;
+  function guess(v) {
+    const M = window.FONTE_MACHINES; if (!M) return [];
+    if (!W) W = Int8Array.from(atob(M.weights), c => c.charCodeAt(0));
+    const z = M.kinds.map((_, k) => { let s = 0; for (let i = 0; i < 512; i++) s += W[k * 512 + i] * v[i]; return s * M.scale[k] + M.bias[k]; });
+    const mx = Math.max(...z), e = z.map(x => Math.exp(x - mx)), sum = e.reduce((a, b) => a + b, 0);
+    return M.kinds.map((k, i) => ({ ...k, p: e[i] / sum })).sort((a, b) => b.p - a.p).slice(0, 4);
+  }
+  async function look(canvas, onStep) { await ensureModel(onStep); return embed(canvas); }
   async function recognize(canvas, onStep) {
     await ensureModel(onStep);
     onStep && onStep('Je regarde la machine…');
     const v = await embed(canvas);
-    const best = {};
-    samples.forEach(s => {
-      const sc = cos(v, s._v || (s._v = unpack(s.v)));
-      if (!(s.exId in best) || sc > best[s.exId]) best[s.exId] = sc;
-    });
-    const ranked = Object.entries(best).map(([exId, score]) => ({ exId, score })).sort((a, b) => b.score - a.score).slice(0, 3);
-    return { vector: v, ranked, thumb: thumb(canvas) };
+    return { vector: v, ranked: match(v), guess: guess(v), thumb: thumb(canvas), shot: shot(canvas) };
   }
-  function learn(exId, vector) {
-    samples.push({ exId, v: pack(vector), t: Date.now() });
-    // garde au plus 8 photos par exercice
-    const mine = samples.filter(s => s.exId === exId);
+  function learn(exId, vector, mId) {
+    const s0 = { exId, v: pack(vector), t: Date.now() }; if (mId) s0.mId = mId;
+    samples.push(s0);
+    // garde au plus 8 photos par machine
+    const mine = samples.filter(s => keyOf(s) === keyOf(s0));
     if (mine.length > 8) samples.splice(samples.indexOf(mine[0]), 1);
     return persist();
   }
   const countFor = exId => samples.filter(s => s.exId === exId).length;
   const total = () => samples.length;
   function forget(exId) { samples = samples.filter(s => exId ? s.exId !== exId : false); persist(); }
-  function exportSamples() { return samples.map(s => ({ exId: s.exId, v: s.v, t: s.t })); }
+  function forgetMachine(mId) { samples = samples.filter(s => s.mId !== mId); return persist(); }
+  function exportSamples() { return samples.map(s => Object.assign({ exId: s.exId, v: s.v, t: s.t }, s.mId ? { mId: s.mId } : {})); }
   function importSamples(list) { if (Array.isArray(list)) { samples = Store.sanitizeVision(list); return persist(); } }
 
   /* ---------- Weight reading (OCR) ---------- */
@@ -246,5 +265,5 @@ window.FonteVision = (function () {
     return { machine, weight };
   }
 
-  return { ready, selfTest, fileToCanvas, recognize, learn, countFor, total, forget, readWeight, exportSamples, importSamples, thumb };
+  return { ready, selfTest, fileToCanvas, recognize, look, match, guess, guard, shot, cos, forgetMachine, learn, countFor, total, forget, readWeight, exportSamples, importSamples, thumb };
 })();
