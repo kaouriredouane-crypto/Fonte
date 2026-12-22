@@ -11,14 +11,29 @@ window.FonteVision = (function () {
   if (window.FonteStore) samples = window.FonteStore.sanitizeVision(samples);
   const persist = () => { try { localStorage.setItem(VKEY, JSON.stringify(samples)); } catch (e) { samples.shift(); } };
 
-  const loaded = {};
-  function loadScript(src) {
-    if (loaded[src]) return loaded[src];
-    loaded[src] = new Promise((res, rej) => {
-      const s = document.createElement('script'); s.src = src; s.async = true;
-      s.onload = res; s.onerror = () => { delete loaded[src]; rej(new Error('load ' + src)); };
-      document.head.appendChild(s);
+  // TensorFlow.js crée cette variable avec Function(...) si elle manque, ce que la CSP interdit :
+  // déclarée ici, la bibliothèque se charge sans avoir à affaiblir la CSP.
+  if (!('regeneratorRuntime' in window)) window.regeneratorRuntime = undefined;
+
+  // Aucune étape ne peut attendre sans fin : échec après `ms` sans progrès (beat() relance le délai).
+  function guard(ms, what, run) {
+    return new Promise((res, rej) => {
+      let t; const beat = () => { clearTimeout(t); t = setTimeout(() => rej(new Error('délai dépassé : ' + what)), ms); };
+      beat();
+      Promise.resolve().then(() => run(beat)).then(res, rej).finally(() => clearTimeout(t));
     });
+  }
+  const loaded = {};
+  // `ready` vérifie que la bibliothèque a bien démarré : un script peut se charger puis planter
+  function loadScript(src, ready) {
+    if (loaded[src]) return loaded[src];
+    let s;
+    loaded[src] = guard(45000, src, () => new Promise((res, rej) => {
+      s = document.createElement('script'); s.src = src; s.async = true;
+      s.onload = () => (ready() ? res() : rej(new Error('démarrage ' + src)));
+      s.onerror = () => rej(new Error('load ' + src));
+      document.head.appendChild(s);
+    })).catch(e => { delete loaded[src]; s.remove(); throw e; });
     return loaded[src];
   }
 
@@ -47,18 +62,35 @@ window.FonteVision = (function () {
   function thumb(src) { return squareCrop(src, 96).toDataURL('image/jpeg', 0.6); }
 
   /* ---------- Machine recognition ---------- */
-  let fe = null;
-  async function ensureModel(onStep) {
-    if (fe) return fe;
-    onStep && onStep('Préparation de la reconnaissance…');
-    await loadScript('vendor/tf.min.js');
+  let fe = null, fePending = null;
+  async function loadModel(backend, onStep) {
     const tf = window.tf;
-    try { await tf.setBackend('webgl'); } catch (e) { await tf.setBackend('cpu'); }
+    if (!(await tf.setBackend(backend))) throw new Error('moteur ' + backend);
     await tf.ready();
-    const m = await tf.loadLayersModel('vendor/mobilenet/model.json');
-    fe = tf.model({ inputs: m.inputs, outputs: m.getLayer('global_average_pooling2d_1').output });
-    tf.tidy(() => fe.predict(tf.zeros([1, 224, 224, 3]))); // échauffement
-    return fe;
+    const m = await guard(25000, 'modèle', beat => tf.loadLayersModel('vendor/mobilenet/model.json', {
+      onProgress: f => { beat(); onStep && onStep(`Préparation de la reconnaissance… ${Math.round(f * 100)} %`); },
+    }));
+    const net = tf.model({ inputs: m.inputs, outputs: m.getLayer('global_average_pooling2d_1').output });
+    // échauffement, qui vérifie aussi que le moteur graphique calcule juste
+    const out = tf.tidy(() => net.predict(tf.ones([1, 224, 224, 3])));
+    const d = await guard(20000, 'échauffement', () => out.data()); out.dispose();
+    if (!d.every(Number.isFinite) || !d.some(x => x > 0)) throw new Error('calcul ' + backend);
+    return net;
+  }
+  function ensureModel(onStep) {
+    if (fe) return Promise.resolve(fe);
+    if (!fePending) {
+      fePending = (async () => {
+        onStep && onStep('Préparation de la reconnaissance…');
+        await loadScript('vendor/tf.min.js', () => window.tf && window.tf.setBackend);
+        try { fe = await loadModel('webgl', onStep); } catch (e) {
+          if (/modèle|fetch|load/i.test(e.message)) throw e; // réseau : changer de moteur n'y ferait rien
+          console.warn(e); fe = await loadModel('cpu', onStep);
+        }
+        return fe;
+      })().finally(() => { fePending = null; });
+    }
+    return fePending;
   }
   async function embed(canvas) {
     const tf = window.tf;
@@ -70,7 +102,7 @@ window.FonteVision = (function () {
       const s = a.add(b).flatten();
       return s.div(s.norm());
     });
-    const arr = await v.data(); v.dispose();
+    const arr = await guard(20000, 'analyse', () => v.data()); v.dispose();
     return Array.from(arr);
   }
   // quantification : 512 flottants -> base64 de 512 octets
@@ -115,21 +147,28 @@ window.FonteVision = (function () {
   function importSamples(list) { if (Array.isArray(list)) { samples = window.FonteStore ? window.FonteStore.sanitizeVision(list) : []; persist(); } }
 
   /* ---------- Weight reading (OCR) ---------- */
-  let worker = null;
-  async function ensureOcr(onStep) {
-    if (worker) return worker;
-    onStep && onStep('Préparation de la lecture des chiffres…');
-    await loadScript('vendor/tesseract/tesseract.min.js');
-    const base = new URL('vendor/tesseract/', location.href).href;
-    worker = await window.Tesseract.createWorker('eng', 1, {
-      workerPath: base + 'worker.min.js',
-      corePath: base,
-      langPath: base + 'lang',
-      gzip: true,
-      workerBlobURL: false, // le worker est chargé depuis l'app elle-même (compatible CSP)
-    });
-    await worker.setParameters({ tessedit_char_whitelist: '0123456789.,kgKGlbsLBS', tessedit_pageseg_mode: '11' });
-    return worker;
+  let worker = null, ocrPending = null;
+  function ensureOcr(onStep) {
+    if (worker) return Promise.resolve(worker);
+    if (!ocrPending) {
+      ocrPending = (async () => {
+        onStep && onStep('Préparation de la lecture des chiffres…');
+        await loadScript('vendor/tesseract/tesseract.min.js', () => window.Tesseract);
+        const base = new URL('vendor/tesseract/', location.href).href;
+        const w = await guard(60000, 'lecture des chiffres', beat => window.Tesseract.createWorker('eng', 1, {
+          workerPath: base + 'worker.min.js',
+          corePath: base,
+          langPath: base + 'lang',
+          gzip: true,
+          workerBlobURL: false, // le worker est chargé depuis l'app elle-même (compatible CSP)
+          logger: beat,
+        }));
+        await w.setParameters({ tessedit_char_whitelist: '0123456789.,kgKGlbsLBS', tessedit_pageseg_mode: '11' });
+        worker = w;
+        return w;
+      })().finally(() => { ocrPending = null; });
+    }
+    return ocrPending;
   }
   // zone centrale, en niveaux de gris, contraste renforcé, agrandie
   function prep(canvas, invert) {
@@ -167,7 +206,8 @@ window.FonteVision = (function () {
     onStep && onStep('Je lis la charge…');
     const all = [];
     for (const inv of [false, true]) {
-      const { data } = await w.recognize(prep(canvas, inv));
+      const { data } = await guard(30000, 'lecture', () => w.recognize(prep(canvas, inv)))
+        .catch(e => { worker = null; w.terminate(); throw e; });
       all.push(...candidates(data));
     }
     const by = {};

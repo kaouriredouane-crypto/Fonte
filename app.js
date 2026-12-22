@@ -1719,20 +1719,35 @@
     const camBtn = (id, label, sub) => `<label class="ph-shot press"><input type="file" accept="image/*" capture="environment" id="${id}" hidden>
       <div class="ph-ic">${ICON.camera}</div><b>${label}</b><span>${sub}</span></label>`;
     const steps = n => `<div class="ph-steps"><i class="${n >= 1 ? 'on' : ''}"></i><i class="${n >= 2 ? 'on' : ''}"></i></div>`;
-    const busy = (img, txt) => { box().innerHTML = `${img ? `<img class="ph-img" src="${img}" alt="">` : ''}<div class="ph-busy"><span class="spin"></span><span id="ph-txt">${esc(txt)}</span></div>`; };
+    const busy = (img, txt) => { box().innerHTML = `${img ? `<img class="ph-img" src="${img}" alt="">` : ''}<div class="ph-busy"><span class="spin"></span><span id="ph-txt" role="status">${esc(txt)}</span></div>
+      <button class="btn btn-ghost btn-block" data-a="${exId ? 'ph-skip' : 'ph-manual'}" style="margin-top:12px">${exId ? 'Saisir la charge moi-même' : 'Choisir l\'exercice dans la liste'}</button>`; };
+    let run = 0; // une analyse abandonnée (choix manuel, feuille fermée) ne doit plus toucher à l'écran
     const step = t => { const el = $('#ph-txt', s.el); if (el) el.textContent = t; };
-    const onFile = (id, fn) => { const inp = $('#' + id, s.el); inp.addEventListener('change', async () => { const f = inp.files[0]; if (!f) return; try { const c = await V.fileToCanvas(f); await fn(c); } catch (err) { console.error(err); fail(); } }); };
-    const fail = () => { toast('La photo n\'a pas pu être analysée'); };
+    const onFile = (id, wait, analyse, show, retry) => {
+      const inp = $('#' + id, s.el);
+      inp.addEventListener('change', async () => {
+        const f = inp.files[0]; if (!f) return;
+        const me = ++run; const live = () => me === run && s.el.isConnected;
+        busy('', 'J\'ouvre la photo…');
+        try {
+          const c = await V.fileToCanvas(f); if (!live()) return;
+          busy(V.thumb(c), wait);
+          const r = await analyse(c); if (live()) show(r);
+        } catch (err) { console.error(err); if (live()) fail(retry); }
+      });
+    };
+    const fail = retry => {
+      retry();
+      box().insertAdjacentHTML('afterbegin', `<div class="ph-q" role="alert">L'analyse n'a pas abouti. ${navigator.onLine === false ? 'La première utilisation demande une connexion.' : 'Réessaie, ou continue sans la photo.'}</div>`);
+      haptic('warn');
+    };
 
     function machineStep() {
+      s.vec = null;
       box().innerHTML = `${steps(1)}${camBtn('ph-m', 'Photo de la machine', 'Prends la machine ou le poste en entier, toujours sous le même angle')}
         <button class="btn btn-ghost btn-block" data-a="ph-manual" style="margin-top:12px">Choisir l'exercice dans la liste</button>
         <p class="ph-hint">${V.total() ? `J'ai déjà appris ${V.total()} photo${V.total() > 1 ? 's' : ''} de tes machines.` : 'La première fois, tu me dis de quel exercice il s\'agit. Ensuite je reconnais la machine tout seul.'}</p>`;
-      onFile('ph-m', async c => {
-        const th = V.thumb(c); busy(th, 'Je regarde la machine…');
-        const r = await V.recognize(c, step);
-        showMatches(r);
-      });
+      onFile('ph-m', 'Je regarde la machine…', c => V.recognize(c, step), showMatches, machineStep);
     }
     function showMatches(r) {
       const top = r.ranked[0];
@@ -1758,11 +1773,7 @@
       box().innerHTML = `${steps(2)}<div class="ph-ex">${esc(ex.name)}</div>
         ${camBtn('ph-w', 'Photo de la charge', 'Cadre bien le chiffre au centre : la plaque, le cran de la pile ou l\'écran')}
         <button class="btn btn-ghost btn-block" data-a="ph-skip" style="margin-top:12px">Saisir la charge moi-même</button>`;
-      onFile('ph-w', async c => {
-        const th = V.thumb(c); busy(th, 'Je lis la charge…');
-        const cands = await V.readWeight(c, step);
-        confirmWeight(cands);
-      });
+      onFile('ph-w', 'Je lis la charge…', c => V.readWeight(c, step), confirmWeight, weightStep);
     }
     function confirmWeight(cands) {
       const v = cands[0] ? cands[0].value : '';
@@ -1773,7 +1784,7 @@
         <button class="btn btn-primary btn-block" data-a="ph-ok" style="margin-top:16px">Valider</button>
         <label class="btn btn-ghost btn-block" style="margin-top:8px"><input type="file" accept="image/*" capture="environment" id="ph-w2" hidden>Reprendre la photo</label>`;
       if (cands.length) haptic('success');
-      onFile('ph-w2', async c => { busy(V.thumb(c), 'Je lis la charge…'); confirmWeight(await V.readWeight(c, step)); });
+      onFile('ph-w2', 'Je lis la charge…', c => V.readWeight(c, step), confirmWeight, weightStep);
     }
     function apply(kg) {
       let e = target || S.active.exercises.find(x => x.exId === exId && x.sets.some(st => !st.done));
@@ -1790,6 +1801,7 @@
 
     s.onAction = (a, el) => {
       if (a === 'ph-manual' || a === 'ph-other') {
+        if (a === 'ph-manual' && $('.spin', s.el)) { run++; machineStep(); }
         pickExercises(ids => { exId = ids[0]; if (s.vec) V.learn(exId, s.vec); weightStep(); }, { multi: false, title: 'Quel exercice ?' });
         return true;
       }
