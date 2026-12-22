@@ -1,19 +1,52 @@
-/* Fonte — fonctionne hors ligne. L'app se met à jour toute seule en arrière-plan. */
-const VERSION = 'fonte-v7';
+/* Fonte — fonctionne hors ligne.
+   L'app est servie depuis un cache complet : tous ses fichiers viennent de la même version.
+   Une nouvelle version est téléchargée à part, chaque fichier est vérifié, puis elle attend l'accord de l'utilisateur. */
+// --- bloc écrit par « npm run release », ne pas modifier à la main ---
+const VERSION = 'fonte-1.8.0-3d077aae';
+const FILES = {
+  'index.html': 'fa9edace9f1d010b',
+  'app.css': 'dd842febcc250975',
+  'app.js': 'af4dfb1c1f95f4fa',
+  'body.js': '3a0661f160de3284',
+  'charts.js': '0e9fc2aa336761fb',
+  'data.js': 'cb86dff0f4054e75',
+  'diag.js': 'a57aa3f2efe0aeb6',
+  'fx.js': 'db44d1083fa890ac',
+  'icons/apple-touch-icon.png': '03b4d6749304fb34',
+  'icons/icon-192.png': 'd871403a1188eb0e',
+  'manifest.webmanifest': 'aab34b761bbdf8cd',
+  'store.js': '141f691f03d842c3',
+  'vision.js': 'a9fc6c1b70345ec4',
+};
+// --- fin du bloc ---
 // les modèles photo ont leur propre cache, gardé d'une version à l'autre (18 Mo à ne pas retélécharger)
 const VENDOR = 'fonte-vendor-1';
-const SHELL = ['./', 'index.html', 'app.css', 'data.js', 'store.js', 'fx.js', 'charts.js', 'body.js', 'vision.js', 'app.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png'];
 
+async function sha(buf) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+  return Array.from(h, b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    // tout est vérifié avant d'écrire : un fichier absent ou d'une autre version annule l'installation
+    const got = await Promise.all(Object.entries(FILES).map(async ([path, hash]) => {
+      const res = await fetch(`${path}?v=${hash}`, { cache: 'reload' });
+      if (!res.ok) throw new Error(`${path} : ${res.status}`);
+      if (await sha(await res.clone().arrayBuffer()) !== hash) throw new Error(`${path} : autre version`);
+      return [path, res];
+    }));
+    const cache = await caches.open(VERSION);
+    await Promise.all(got.map(([path, res]) => cache.put(path, res)));
+  })());
 });
+self.addEventListener('message', e => { if (e.data === 'activer') self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
     // reprend les modèles déjà téléchargés par une ancienne version
     const vendor = await caches.open(VENDOR);
     for (const k of keys) {
-      if (k === VERSION || k === VENDOR) continue;
+      if (k === VERSION || k === VENDOR || !k.startsWith('fonte')) continue;
       const old = await caches.open(k);
       for (const req of await old.keys()) if (req.url.includes('/vendor/')) { const r = await old.match(req); if (r) await vendor.put(req, r); }
       await caches.delete(k);
@@ -24,19 +57,17 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  const isVendor = req.url.includes('/vendor/');
-  e.respondWith(caches.open(isVendor ? VENDOR : VERSION).then(async cache => {
-    const hit = await cache.match(req, { ignoreSearch: true });
-    // modèles et bibliothèques : servis depuis le cache, jamais retéléchargés
-    if (isVendor && hit) return hit;
-    // app : la version en ligne d'abord (pour recevoir les mises à jour), le cache si pas de réseau
-    try {
-      const res = await Promise.race([fetch(req), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), isVendor ? 60000 : 3500))]);
-      if (res && res.ok && res.type === 'basic') cache.put(req, res.clone());
-      return res;
-    } catch (err) {
+  e.respondWith((async () => {
+    if (req.url.includes('/vendor/')) {
+      const cache = await caches.open(VENDOR);
+      const hit = await cache.match(req, { ignoreSearch: true });
       if (hit) return hit;
-      throw err;
+      const res = await Promise.race([fetch(req), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 60000))]);
+      if (res.ok && res.type === 'basic') e.waitUntil(cache.put(req, res.clone()).catch(() => { }));
+      return res;
     }
-  }));
+    const cache = await caches.open(VERSION);
+    const isHome = req.mode === 'navigate' && new URL(req.url).pathname === new URL('./', location.href).pathname;
+    return (await cache.match(isHome ? 'index.html' : req, { ignoreSearch: true })) || fetch(req);
+  })());
 });

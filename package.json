@@ -1,0 +1,12 @@
+{
+  "name": "fonte",
+  "version": "1.8.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "release": "node tools/release.mjs",
+    "release:check": "node tools/release.mjs --check",
+    "test": "npm run release:check && node --test tests/*.test.mjs"
+  },
+  "devDependencies": { "playwright": "1.63.0" }
+}

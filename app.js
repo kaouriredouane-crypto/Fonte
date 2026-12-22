@@ -3,6 +3,7 @@
   'use strict';
 
   const { MUSCLES, EXERCISES, PROGRAMS, METHODS } = window.FONTE_DATA;
+  const Diag = window.FonteDiag;
   const Store = window.FonteStore, FX = window.FonteFX, CH = window.FonteCharts, BODY = window.FonteBody;
   const MUSCLE = Object.fromEntries(MUSCLES.map(m => [m.id, m]));
   const COLORS = ['#FF6A3D', '#3DA9FF', '#3DDC97', '#8B7CFF', '#FF3D9A', '#FFB23D', '#2FD3C9'];
@@ -37,7 +38,7 @@
     dirty = false;
     S.savedAt = Date.now();
     const ok = await Store.save(S);
-    if (!ok) toast('Mémoire pleine : exporte tes données');
+    if (!ok) { Diag.add('enregistrement', 'écriture impossible'); toast('Mémoire pleine : exporte tes données'); }
     else if (bc) bc.postMessage({ t: 'saved', at: S.savedAt });
   }
   // seule une fenêtre qui a des changements écrit : une autre fenêtre ouverte n'écrase plus rien
@@ -295,6 +296,10 @@
       <div class="card install"><div class="ic">${ICON.share}</div>
         <p><b>Installe Fonte sur ton iPhone :</b> touche Partager dans Safari, puis « Sur l'écran d'accueil ». Installée, l'app garde tes données durablement.</p>
         <button class="close" data-a="hide-install" aria-label="Fermer">${ICON.x}</button></div>` : '';
+    const update = Diag.updateReady() ? `
+      <div class="card backup"><div class="ic">${ICON.download}</div>
+        <div class="bx"><b>Nouvelle version prête</b><p>Déjà téléchargée. Tes données ne changent pas.</p>
+        <div class="two"><button class="btn btn-sm btn-primary" data-a="apply-update">Mettre à jour</button></div></div></div>` : '';
     const backup = needsBackup() ? `
       <div class="card backup"><div class="ic">${ICON.shield}</div>
         <div class="bx"><b>Mets tes séances à l'abri</b><p>Dernière sauvegarde : ${S.meta.lastExport ? ago(S.meta.lastExport) : 'jamais'}. Tes données ne sont que sur ce téléphone.</p>
@@ -328,7 +333,7 @@
           <button class="btn btn-glass" data-a="start-photo">${ICON.camera} Par photo</button></div></div>`}
         ${!S.meta.methodSet ? `<div class="card backup mt-cta"><div class="ic">${ICON.plates}</div><div class="bx"><b>Ta méthode d'entraînement</b><p>Half body, Push / Pull / Jambes, Full body, Split… Fonte adapte tes programmes, la rotation et le Bilan.</p>
           <div class="two"><button class="btn btn-sm btn-primary" data-a="method">Choisir</button><button class="btn btn-sm btn-ghost" data-a="method-later">Plus tard</button></div></div></div>` : ''}
-        ${backup}${install}
+        ${update}${backup}${install}
         <div class="stats">
           <div class="stat"><div class="v">${odoSpan(String(thisWeek.length))}</div><div class="l">Séances cette semaine</div></div>
           <div class="stat"><div class="v">${odoSpan(volTxt[0])}<small>${volTxt[1]}</small></div><div class="l">Volume semaine</div></div>
@@ -1733,7 +1738,7 @@
           const c = await V.fileToCanvas(f); if (!live()) return;
           busy(V.thumb(c), wait);
           const r = await analyse(c); if (live()) show(r);
-        } catch (err) { console.error(err); if (live()) fail(retry); }
+        } catch (err) { console.error(err); Diag.add('photo', err); if (live()) fail(retry); }
       });
     };
     const fail = retry => {
@@ -1786,6 +1791,7 @@
       if (cands.length) haptic('success');
       onFile('ph-w2', 'Je lis la charge…', c => V.readWeight(c, step), confirmWeight, weightStep);
     }
+    const learn = vec => V.learn(exId, vec).then(ok => { if (!ok) toast('Mémoire pleine : cette photo ne sera pas retenue'); });
     function apply(kg) {
       let e = target || S.active.exercises.find(x => x.exId === exId && x.sets.some(st => !st.done));
       if (!e) { e = makeEx(exId); S.active.exercises.push(e); }
@@ -1802,10 +1808,10 @@
     s.onAction = (a, el) => {
       if (a === 'ph-manual' || a === 'ph-other') {
         if (a === 'ph-manual' && $('.spin', s.el)) { run++; machineStep(); }
-        pickExercises(ids => { exId = ids[0]; if (s.vec) V.learn(exId, s.vec); weightStep(); }, { multi: false, title: 'Quel exercice ?' });
+        pickExercises(ids => { exId = ids[0]; if (s.vec) learn(s.vec); weightStep(); }, { multi: false, title: 'Quel exercice ?' });
         return true;
       }
-      if (a === 'ph-pick') { exId = el.dataset.id; if (s.vec) V.learn(exId, s.vec); haptic('light'); weightStep(); return true; }
+      if (a === 'ph-pick') { exId = el.dataset.id; if (s.vec) learn(s.vec); haptic('light'); weightStep(); return true; }
       if (a === 'ph-skip') { apply(null); return true; }
       if (a === 'ph-alt') { $('#ph-kg', s.el).value = fmtN(+el.dataset.v); haptic('light'); return true; }
       if (a === 'ph-ok') { const kg = fromU(num($('#ph-kg', s.el).value)); if (kg == null || kg < 0 || kg > 2000) { $('#ph-kg', s.el).focus(); toast('Indique la charge'); return true; } apply(kg); return true; }
@@ -1911,6 +1917,61 @@
       btn.querySelector('span').textContent = 'Photo prête hors ligne ✓'; haptic('success');
     } catch (e) { btn.disabled = false; btn.querySelector('span').textContent = 'Réessayer (connexion nécessaire)'; }
   }
+  async function openDiag() {
+    const V = window.FonteVision;
+    const s = openSheet('<div id="dg"><p class="muted">Vérification…</p></div>', { title: 'Diagnostic', full: true });
+    const test = r => r.ok ? `OK en ${fmtN(r.ms / 1000)} s (${r.detail})` : `Échec : ${r.detail}`;
+    let photoTest = null;
+    async function facts() {
+      const st = navigator.storage || {};
+      const [ok, kept, est] = await Promise.all([visionCached(), st.persisted ? st.persisted().catch(() => null) : null, st.estimate ? st.estimate().catch(() => null) : null]);
+      const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+      return [
+        ['Version', Diag.version + (Diag.updateReady() ? ' (nouvelle version prête)' : '')],
+        ['Ouverture', standalone ? 'app installée' : 'navigateur'],
+        ['Hors ligne', navigator.serviceWorker && navigator.serviceWorker.controller ? 'prêt' : 'pas encore prêt'],
+        ['Stockage', `${kept ? 'protégé' : 'non protégé'}${est ? `, ${fmtN(est.usage / 1048576)} Mo utilisés` : ''}`],
+        ['Séances enregistrées', String(S.workouts.length)],
+        ['Photos apprises', V ? String(V.total()) : 'indisponible'],
+        ['Fichiers photo', ok ? 'téléchargés' : 'pas encore téléchargés'],
+        ['Reconnaissance de machine', photoTest ? test(photoTest.machine) : 'non testée'],
+        ['Lecture de la charge', photoTest ? test(photoTest.weight) : 'non testée'],
+      ];
+    }
+    const when = t => new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    let F = [];
+    async function draw() {
+      F = await facts(); if (!s.el.isConnected) return;
+      const L = Diag.list();
+      $('#dg', s.el).innerHTML = `
+        <div class="settings-group">${F.map(([k, v]) => `<div class="set-line"><div><b>${esc(k)}</b><span>${esc(v)}</span></div></div>`).join('')}</div>
+        <div class="menu" style="margin-bottom:14px">
+          ${V ? `<button data-a="dg-photo">${ICON.camera} <span>Tester la photo</span></button>` : ''}
+          <button data-a="dg-update">${ICON.download} <span>${Diag.updateReady() ? 'Installer la nouvelle version' : 'Chercher une mise à jour'}</span></button>
+          <button data-a="dg-share">${ICON.share} <span>Partager le diagnostic</span></button>
+        </div>
+        <div class="settings-group"><div class="set-line"><div><b>Dernières erreurs</b><span>${L.length ? 'Gardées sur ce téléphone, jamais envoyées' : 'Aucune erreur enregistrée'}</span></div></div>
+          ${L.map(e => `<div class="set-line"><div><b style="font-size:14px;overflow-wrap:anywhere">${esc(e.m)}</b><span>${esc(when(e.t))} · ${esc(e.w)}${e.n > 1 ? ` · ${esc(e.n)} fois` : ''} · version ${esc(e.v)}</span></div></div>`).join('')}</div>
+        ${L.length ? `<div class="menu"><button data-a="dg-clear">${ICON.trash} Vider le journal</button></div>` : ''}`;
+    }
+    s.onAction = (a, el) => {
+      const label = t => { const x = el.querySelector('span'); if (x) x.textContent = t; };
+      if (a === 'dg-photo') { el.disabled = true; label('Test en cours…'); V.selfTest(label).then(r => { photoTest = r; haptic(r.machine.ok && r.weight.ok ? 'success' : 'warn'); return draw(); }); return true; }
+      if (a === 'dg-update') {
+        if (Diag.updateReady()) { flush().then(Diag.applyUpdate); return true; }
+        el.disabled = true; label('Recherche…');
+        Diag.check().then(() => setTimeout(() => { draw(); toast(Diag.updateReady() ? 'Nouvelle version prête' : 'Aucune nouvelle version trouvée'); }, 2500)); return true;
+      }
+      if (a === 'dg-clear') { Diag.clear(); draw(); return true; }
+      if (a === 'dg-share') {
+        const text = ['Diagnostic Fonte', ...F.map(([k, v]) => `${k} : ${v}`), `Appareil : ${navigator.userAgent}`, '', 'Erreurs :', ...(Diag.list().map(e => `${when(e.t)} [${e.w}] ${e.m}${e.n > 1 ? ` (${e.n} fois)` : ''} · ${e.v}`)), ...(Diag.list().length ? [] : ['aucune'])].join('\n');
+        const copy = () => navigator.clipboard.writeText(text).then(() => toast('Diagnostic copié'), () => toast('Copie impossible'));
+        if (navigator.share) navigator.share({ text }).catch(e => { if (e.name !== 'AbortError') copy(); }); else if (navigator.clipboard) copy(); else toast('Partage impossible ici');
+        return true;
+      }
+    };
+    await draw();
+  }
   function openSettings() {
     const r = S.settings.rest, st = S.settings;
     const yn = (key, v) => `<div class="seg yn"><button class="${v ? 'on' : ''}" data-a="st-bool" data-k="${key}" data-v="1">Oui</button><button class="${!v ? 'on' : ''}" data-a="st-bool" data-k="${key}" data-v="0">Non</button></div>`;
@@ -1941,9 +2002,10 @@
         <button data-a="import">${ICON.copy} Importer une sauvegarde</button>
         <button data-a="prep-vision" id="prep-vision">${ICON.download} <span>Préparer la photo hors ligne (18 Mo)</span></button>
       </div>
+      <div class="menu" style="margin-bottom:14px"><button data-a="diag">${ICON.shield} Diagnostic</button></div>
       <div class="menu"><button class="danger" data-a="reset">${ICON.trash} Tout effacer</button></div>
       <input type="file" id="imp" accept="application/json,.json" hidden>
-      <div class="about">Fonte · tes données restent sur cet iPhone.<br>Exporte-les de temps en temps pour garder une sauvegarde.</div>`, { title: 'Réglages', full: true });
+      <div class="about">Fonte ${esc(Diag.version)} · tes données restent sur cet iPhone.<br>Exporte-les de temps en temps pour garder une sauvegarde.</div>`, { title: 'Réglages', full: true });
     if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => { const el = $('#st-store', s.el); if (el) el.textContent = `Uniquement sur ce téléphone · stockage ${p ? 'protégé contre l\'effacement automatique' : 'non protégé : installe l\'app sur l\'écran d\'accueil'}`; }).catch(() => { });
     visionCached().then(ok => { const b = $('#prep-vision span', s.el); if (ok && b) b.textContent = 'Photo prête hors ligne ✓'; });
     $('#imp', s.el).addEventListener('change', e => {
@@ -1999,6 +2061,7 @@
       if (a === 'st-bar') { S.settings.bar = +el.dataset.v; save(); pick('[data-a="st-bar"]'); haptic('light'); return true; }
       if (a === 'export') { exportSheet(); return true; }
       if (a === 'import') { $('#imp', s.el).click(); return true; }
+      if (a === 'diag') { openDiag(); return true; }
       if (a === 'prep-vision') { prepareVision(el); return true; }
       if (a === 'reset') {
         confirmSheet('Tout effacer ?', 'Toutes tes séances, programmes et exercices perso seront supprimés de cet iPhone. Pense à exporter avant.', 'Tout effacer', async () => {
@@ -2143,6 +2206,7 @@
     'del-prog': el => { closeSheet(); deleteProgram(el.dataset.id); },
     'settings': () => openSettings(),
     'hide-install': () => { S.ui.hideInstall = true; save(); render(); },
+    'apply-update': async () => { await flush(); Diag.applyUpdate(); },
     'snooze-backup': () => { S.meta.snoozeBackup = Date.now() + 7 * DAY; save(); render(); toast('Je te le rappellerai dans une semaine'); },
     'export': () => exportData(),
     'toast-undo': () => { const f = undoFn; undoFn = null; $('#toast').hidden = true; if (f) { f(); haptic('medium'); toast('Annulé'); } },
@@ -2367,7 +2431,8 @@
   /* ---------------- Démarrage ---------------- */
   async function boot() {
     let d = null;
-    try { d = await Store.load(); } catch (e) { d = null; }
+    try { d = await Store.load(); } catch (e) { Diag.add('lecture des données', e); d = null; }
+    if (window.FonteVision) await window.FonteVision.ready.catch(e => Diag.add('photos apprises', e));
     S = d ? Store.sanitize(d, defaults) : defaults();
     invalidate(); applySettings(); bindSwipe();
     render(true);
@@ -2376,6 +2441,8 @@
     if (!d) save();
   }
   boot();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+  // la nouvelle version est proposée sur l'accueil, jamais pendant une séance
+  Diag.onUpdate = () => { if (S.ui.tab === 'seance' && !S.active && !stack.length && document.body.classList.contains('ready')) render(); };
+  Diag.watch();
   window.__fonte = { get state() { return S; } };
 })();

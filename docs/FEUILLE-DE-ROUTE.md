@@ -1,6 +1,6 @@
 # Fonte : audit externe et feuille de route (22 décembre 2026)
 
-Statut : **proposition à valider**. Seul le correctif de la photo est déjà fait.
+Statut : correctif de la photo et **lot A faits**. Lots B à E à valider un par un.
 
 Méthode : lecture du code, tests dans un iPhone 13 simulé (Chromium), pannes provoquées, 2 681 photos de machines étiquetées.
 Limite : aucun essai sur un vrai iPhone avec Safari. La séance du 22 décembre est le premier retour réel.
@@ -65,7 +65,7 @@ Fonte garde ses avantages : toutes les séries visibles, coach, repos automatiqu
 
 ## 6. Feuille de route
 
-### Lot A : fiabilité (en premier)
+### Lot A : fiabilité (fait le 22 décembre 2026)
 1. Tests dans le dépôt, lancés automatiquement et gratuitement à chaque modification, photo comprise
 2. Mise à jour en bloc, avec un message « Nouvelle version, recharger »
 3. Page Diagnostic : version, état du stockage et de la photo, dernières erreurs, bouton pour les partager

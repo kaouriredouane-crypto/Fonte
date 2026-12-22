@@ -6,10 +6,28 @@
 window.FonteVision = (function () {
   'use strict';
   const VKEY = 'fonte.vision';
+  const Store = window.FonteStore;
+  const note = (w, e) => { if (window.FonteDiag) window.FonteDiag.add(w, e); };
   let samples = [];
-  try { samples = JSON.parse(localStorage.getItem(VKEY) || '[]'); } catch (e) { samples = []; }
-  if (window.FonteStore) samples = window.FonteStore.sanitizeVision(samples);
-  const persist = () => { try { localStorage.setItem(VKEY, JSON.stringify(samples)); } catch (e) { samples.shift(); } };
+  let queue = Promise.resolve();
+  // Empreintes dans IndexedDB. localStorage ne sert que de secours (et contenait celles des anciennes versions) :
+  // s'il en contient encore, ce sont les plus récentes.
+  const ready = (async () => {
+    let ls = null, db = null;
+    try { ls = JSON.parse(localStorage.getItem(VKEY)); } catch (e) { ls = null; }
+    if (!Array.isArray(ls)) try { db = await Store.readKey('vision'); } catch (e) { note('photos apprises', e); }
+    samples = Store.sanitizeVision(ls || db || []);
+    if (Array.isArray(ls)) await persist();
+  })();
+  /** Enregistre les empreintes ; renvoie false si rien n'a pu être écrit. */
+  function persist() {
+    const snap = exportSamples();
+    queue = queue.then(async () => {
+      try { await Store.writeKey('vision', snap); try { localStorage.removeItem(VKEY); } catch (e) { } return true; } catch (e) { note('photos apprises', e); }
+      try { localStorage.setItem(VKEY, JSON.stringify(snap)); return true; } catch (e) { note('photos apprises', e); return false; }
+    });
+    return queue;
+  }
 
   // TensorFlow.js crée cette variable avec Function(...) si elle manque, ce que la CSP interdit :
   // déclarée ici, la bibliothèque se charge sans avoir à affaiblir la CSP.
@@ -137,14 +155,13 @@ window.FonteVision = (function () {
     // garde au plus 8 photos par exercice
     const mine = samples.filter(s => s.exId === exId);
     if (mine.length > 8) samples.splice(samples.indexOf(mine[0]), 1);
-    samples.forEach(s => { delete s._v; });
-    persist();
+    return persist();
   }
   const countFor = exId => samples.filter(s => s.exId === exId).length;
   const total = () => samples.length;
   function forget(exId) { samples = samples.filter(s => exId ? s.exId !== exId : false); persist(); }
   function exportSamples() { return samples.map(s => ({ exId: s.exId, v: s.v, t: s.t })); }
-  function importSamples(list) { if (Array.isArray(list)) { samples = window.FonteStore ? window.FonteStore.sanitizeVision(list) : []; persist(); } }
+  function importSamples(list) { if (Array.isArray(list)) { samples = Store.sanitizeVision(list); return persist(); } }
 
   /* ---------- Weight reading (OCR) ---------- */
   let worker = null, ocrPending = null;
@@ -215,5 +232,19 @@ window.FonteVision = (function () {
     return Object.values(by).sort((a, b) => b.score - a.score).slice(0, 4);
   }
 
-  return { fileToCanvas, recognize, learn, countFor, total, forget, readWeight, exportSamples, importSamples, thumb };
+  /* ---------- Autotest (page Diagnostic) ---------- */
+  async function selfTest(onStep) {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 700;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 900, 700);
+    g.fillStyle = '#111'; g.font = 'bold 220px Arial'; g.textAlign = 'center'; g.fillText('72.5', 450, 430);
+    const run = async fn => {
+      const t = performance.now();
+      try { const d = await fn(); return { ok: true, ms: Math.round(performance.now() - t), detail: d }; } catch (e) { note('autotest', e); return { ok: false, ms: Math.round(performance.now() - t), detail: e.message }; }
+    };
+    const machine = await run(async () => { await recognize(c, onStep); return window.tf.getBackend(); });
+    const weight = await run(async () => { const r = await readWeight(c, onStep); if (!r[0] || r[0].value !== 72.5) throw new Error('chiffre mal lu : ' + (r[0] ? r[0].value : 'rien')); return '72,5 lu'; });
+    return { machine, weight };
+  }
+
+  return { ready, selfTest, fileToCanvas, recognize, learn, countFor, total, forget, readWeight, exportSamples, importSamples, thumb };
 })();

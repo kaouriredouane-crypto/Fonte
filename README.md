@@ -25,4 +25,11 @@ App web installable sur iPhone (PWA), gratuite, qui marche hors ligne. Les donn�
 3. Lancer Fonte depuis l'icône.
 
 ## Technique
-Fichiers statiques (HTML, CSS, JS sans étape de build). `sw.js` gère le hors ligne. `store.js` stocke les données dans IndexedDB (avec une copie dans localStorage) et vérifie toute donnée lue ou importée. `fx.js` regroupe les effets (vibrations, compteurs animés), `charts.js` les graphes du Bilan. Une politique de sécurité (CSP) interdit tout script injecté et toute connexion vers l'extérieur. `vendor/` contient TensorFlow.js, MobileNet et Tesseract.js, chargés seulement à la première utilisation de la photo.
+Fichiers statiques (HTML, CSS, JS sans étape de build). `sw.js` gère le hors ligne. `store.js` stocke les données dans IndexedDB (avec une copie dans localStorage) et vérifie toute donnée lue ou importée. `fx.js` regroupe les effets (vibrations, compteurs animés), `charts.js` les graphes du Bilan. Une politique de sécurité (CSP) interdit tout script injecté et toute connexion vers l'extérieur. `vendor/` contient TensorFlow.js, MobileNet et Tesseract.js, chargés seulement à la première utilisation de la photo. `diag.js` gère le numéro de version, les mises à jour et le journal d'erreurs local.
+
+## Publier une modification
+1. Pour une nouvelle version visible, changer `version` dans `package.json`.
+2. `npm run release` : inscrit la version et l'empreinte de chaque fichier dans `index.html` et `sw.js`. À refaire après toute modification, sinon les tests échouent.
+3. `npm test` (`npm install` la première fois). GitHub relance ces tests sur Chromium et WebKit, le moteur de Safari, à chaque demande de fusion.
+
+L'app installée télécharge la nouvelle version en bloc, vérifie chaque fichier, puis propose « Mettre à jour » sur l'accueil.
