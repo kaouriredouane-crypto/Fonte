@@ -107,7 +107,7 @@ window.FonteStore = (function () {
     const exercises = arr(a.exercises, 60).map(e => {
       if (!isObj(e) || !knownEx(e.exId)) return null;
       const sets = arr(e.sets, 60).map(s => cleanSet(s, true)).filter(Boolean);
-      return withSs({ uid: id(e.uid) || Math.random().toString(36).slice(2, 10), exId: e.exId, note: str(e.note, 500), sets: sets.length ? sets : [{ w: null, r: null, done: false }], collapsed: e.collapsed === true }, e.ss);
+      return withSs({ uid: id(e.uid) || Math.random().toString(36).slice(2, 10), exId: e.exId, mId: id(e.mId), note: str(e.note, 500), sets: sets.length ? sets : [{ w: null, r: null, done: false }], collapsed: e.collapsed === true }, e.ss);
     }).filter(Boolean);
     let rest = null;
     if (isObj(a.rest)) { const end = ts(a.rest.end), total = nb(a.rest.total, 5, 3600); if (end && total) rest = { end, total, fired: a.rest.fired === true }; }
@@ -150,6 +150,19 @@ window.FonteStore = (function () {
       if (p.one === true) out.one = true; // disques d'un seul côté
       if (Object.keys(out).length) exPrefs[k] = out;
     });
+    // machines de la salle : une machine sert à un ou plusieurs exercices
+    const gseen = new Set();
+    const gym = arr(d.gym, 300).filter(isObj).map(m => {
+      const mid = id(m.id), exIds = [...new Set(arr(m.exIds, 40).filter(knownEx))], name = str(m.name, 60).trim();
+      if (!mid || gseen.has(mid) || !exIds.length || !name) return null;
+      gseen.add(mid);
+      const o = { id: mid, name, exIds, t: ts(m.t) || Date.now() };
+      const note = str(m.note, 200).trim(); if (note) o.note = note;
+      if (STEPS.includes(m.inc)) o.inc = m.inc;
+      const base = nb(m.base, 0, 300); if (base) o.base = Math.round(base * 100) / 100;
+      if (m.one === true) o.one = true;
+      return o;
+    }).filter(Boolean);
     // poids de corps et mensurations
     const MEAS = { kg: [20, 400], waist: [30, 250], chest: [30, 250], arm: [10, 100], thigh: [20, 150], fat: [2, 70] };
     const bseen = new Set();
@@ -164,7 +177,7 @@ window.FonteStore = (function () {
     return {
       v: 2,
       savedAt: ts(d.savedAt) || 0,
-      custom, programs, workouts, exPrefs, body,
+      custom, programs, workouts, exPrefs, gym, body,
       active: cleanActive(d.active, knownEx),
       settings: {
         rest: Math.round(nb(s.rest, 15, 600) || base.settings.rest),
@@ -175,6 +188,7 @@ window.FonteStore = (function () {
         weeklyGoal: Math.round(nb(s.weeklyGoal, 1, 7) || base.settings.weeklyGoal),
         unit: oneOf(s.unit, ['kg', 'lb'], 'kg'),
         coach: bool(s.coach, base.settings.coach),
+        gymOnly: bool(s.gymOnly, false),
         method: oneOf(s.method, METHODS.map(x => x.id), 'ppl'),
         plan: [...new Set(arr(s.plan, 7).filter(x => Number.isInteger(x) && x >= 0 && x <= 6))].sort(),
         bar: oneOf(s.bar, s.unit === 'lb' ? [45, 35, 25] : [20, 15, 10], s.unit === 'lb' ? 45 : 20),
@@ -198,8 +212,15 @@ window.FonteStore = (function () {
   function sanitizeVision(list) {
     return arr(list, 4000).filter(isObj).filter(x => id(x.exId) && typeof x.v === 'string' && x.v.length <= 700 && /^[A-Za-z0-9+/=]+$/.test(x.v)).filter(x => {
       try { return atob(x.v).length === 512; } catch (e) { return false; }
-    }).map(x => ({ exId: x.exId, v: x.v, t: ts(x.t) || Date.now() }));
+    }).map(x => Object.assign({ exId: x.exId, v: x.v, t: ts(x.t) || Date.now() }, id(x.mId) ? { mId: x.mId } : {}));
   }
 
-  return { STEPS, load, save, clear, sanitize, sanitizeVision, readKey: idbGet, writeKey: (k, v) => idbPut(v, k) };
+  /** Photos des machines : { identifiant: JPEG en data URL }. */
+  function sanitizePhotos(o) {
+    const out = {};
+    if (isObj(o)) Object.keys(o).slice(0, 300).forEach(k => { if (id(k) && typeof o[k] === 'string' && o[k].length <= 150000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o[k])) out[k] = o[k]; });
+    return out;
+  }
+
+  return { sanitizePhotos, STEPS, load, save, clear, sanitize, sanitizeVision, readKey: idbGet, writeKey: (k, v) => idbPut(v, k) };
 })();

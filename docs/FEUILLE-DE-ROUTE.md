@@ -1,6 +1,6 @@
 # Fonte : audit externe et feuille de route (22 décembre 2026)
 
-Statut : correctif de la photo et **lots A et B faits**. Lots C à E à valider un par un.
+Statut : correctif de la photo et **lots A, B et C faits**. Lots D et E à valider un par un.
 
 Méthode : lecture du code, tests dans un iPhone 13 simulé (Chromium), pannes provoquées, 2 681 photos de machines étiquetées.
 Limite : aucun essai sur un vrai iPhone avec Safari. La séance du 22 décembre est le premier retour réel.
@@ -49,7 +49,9 @@ Points sains : aucune requête externe, données importées contrôlées, aucun 
 
 **Proposition, « Ma salle »** : tu filmes le tour en t'arrêtant 2 secondes devant chaque machine. L'app découpe la vidéo, regroupe les images et présente une carte par machine avec 3 suggestions. Tu confirmes d'un doigt. La vidéo n'est ni envoyée ni conservée.
 
-À vérifier avant de développer : le découpage sur une vraie vidéo de ta salle, et la licence des photos servant aux suggestions.
+Fait en lot C :
+- Découpage : 56 machines sur 56 retrouvées dans 6 vidéos fabriquées. **Reste à vérifier sur une vraie vidéo de ta salle.**
+- Suggestions : un classifieur de 14 Ko, tiré du jeu « Gym_machines_Image_dataset » (licence MIT déclarée par son auteur ; les photos, venues du web, ne sont pas distribuées). Bonne machine dans les 3 propositions pour environ 76 % des photos de machines, 53 % du premier coup.
 
 ## 5. Ce qu'on retient de l'app de ton ami
 
@@ -82,7 +84,7 @@ Fonte garde ses avantages : toutes les séries visibles, coach, repos automatiqu
 
 *Réussi si* : une série se valide en 2 gestes, sans clavier.
 
-### Lot C : Ma salle
+### Lot C : Ma salle (fait le 22 décembre 2026)
 1. Fiche machine : photo, réglages, pas de charge, un ou plusieurs exercices
 2. Tour en vidéo avec confirmation
 3. Suggestions dès la première photo

@@ -23,6 +23,7 @@ window.FONTE_DATA = (function () {
     ['ecarte-poulie', 'Écarté poulie vis-à-vis', 'pecs', 'Poulie'],
     ['pec-deck', 'Pec deck', 'pecs', 'Machine'],
     ['dc-machine', 'Développé assis machine', 'pecs', 'Machine'],
+    ['dc-smith', 'Développé couché Smith machine', 'pecs', 'Machine'],
     ['pompes', 'Pompes', 'pecs', 'Poids du corps'],
     ['dips', 'Dips', 'pecs', 'Poids du corps'],
 
@@ -62,10 +63,12 @@ window.FONTE_DATA = (function () {
     ['ext-poulie-barre', 'Extension poulie barre', 'triceps', 'Poulie'],
     ['ext-nuque', 'Extension nuque haltère', 'triceps', 'Haltères'],
     ['dc-serre', 'Développé couché prise serrée', 'triceps', 'Barre'],
+    ['dips-machine', 'Dips machine', 'triceps', 'Machine'],
     ['kickback', 'Kickback', 'triceps', 'Haltères'],
     ['dips-banc', 'Dips entre bancs', 'triceps', 'Poids du corps'],
 
     ['squat', 'Squat', 'jambes', 'Barre'],
+    ['squat-smith', 'Squat Smith machine', 'jambes', 'Machine'],
     ['front-squat', 'Front squat', 'jambes', 'Barre'],
     ['hack-squat', 'Hack squat', 'jambes', 'Machine'],
     ['presse', 'Presse à cuisses', 'jambes', 'Machine'],
@@ -89,6 +92,7 @@ window.FONTE_DATA = (function () {
     ['crunch', 'Crunch', 'abdos', 'Poids du corps'],
     ['crunch-poulie', 'Crunch poulie', 'abdos', 'Poulie'],
     ['releve-jambes', 'Relevés de jambes suspendu', 'abdos', 'Poids du corps'],
+    ['crunch-machine', 'Crunch machine', 'abdos', 'Machine'],
     ['roue', 'Roue abdominale', 'abdos', 'Poids du corps'],
     ['russian-twist', 'Russian twist', 'abdos', 'Poids du corps'],
   ];

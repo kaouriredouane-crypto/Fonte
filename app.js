@@ -4,7 +4,7 @@
 
   const { MUSCLES, EXERCISES, PROGRAMS, METHODS } = window.FONTE_DATA;
   const Diag = window.FonteDiag;
-  const Store = window.FonteStore, FX = window.FonteFX, CH = window.FonteCharts, BODY = window.FonteBody, Ruler = window.FonteRuler;
+  const Store = window.FonteStore, FX = window.FonteFX, CH = window.FonteCharts, BODY = window.FonteBody, Ruler = window.FonteRuler, Gym = window.FonteGym;
   const MUSCLE = Object.fromEntries(MUSCLES.map(m => [m.id, m]));
   const COLORS = ['#FF6A3D', '#3DA9FF', '#3DDC97', '#8B7CFF', '#FF3D9A', '#FFB23D', '#2FD3C9'];
   const TABS = ['seance', 'bilan', 'historique', 'progression', 'exercices'];
@@ -19,6 +19,7 @@
     active: null,
     settings: { rest: 90, sound: true, autoRest: true, wakeLock: true, haptics: true, weeklyGoal: 3, unit: 'kg', coach: true, bar: 20, method: 'ppl', plan: [] },
     exPrefs: {},
+    gym: [],
     ui: { tab: 'seance', sessView: 'focus', progEx: null, metric: 'e1rm', muscle: 'all', hideInstall: false, range: '3m', progRange: 'all', progView: 'ex' },
     body: [],
     meta: { methodSet: false, lastExport: null, snoozeBackup: null, createdAt: Date.now() },
@@ -210,7 +211,28 @@
   const exFrequency = () => ix().freq;
   const exById = id => ix().exMap.get(id) || { id, name: 'Exercice supprimé', muscle: 'abdos', equip: '' };
   const mcolor = ex => safeColor((MUSCLE[ex.muscle] || {}).color);
-  const prefs = exId => Object.assign({ lo: 8, hi: 12, rest: null, note: '', inc: null, base: 0, one: false }, S.exPrefs[exId] || {});
+  /* Ma salle : une machine sert à un ou plusieurs exercices et porte leurs réglages de charge */
+  const machineById = id => S.gym.find(m => m.id === id) || null;
+  function machineFor(exId) {
+    const a = S.active && S.active.exercises.find(e => e.exId === exId && e.mId), m = a && machineById(a.mId);
+    return m && m.exIds.includes(exId) ? m : S.gym.find(x => x.exIds.includes(exId)) || null;
+  }
+  const NEEDS = ['Machine', 'Poulie'];
+  const inGym = ex => !NEEDS.includes(ex.equip) || S.gym.some(m => m.exIds.includes(ex.id));
+  const gymOn = () => S.settings.gymOnly && S.gym.length > 0;
+  const prefs = exId => {
+    const p = Object.assign({ lo: 8, hi: 12, rest: null, note: '', inc: null, base: 0, one: false, gear: '' }, S.exPrefs[exId]), m = machineFor(exId);
+    if (m) { p.inc = m.inc || p.inc; p.base = m.base || p.base; p.one = m.one || p.one; p.gear = m.note || ''; }
+    return p;
+  };
+  /** Enregistre pas, poids à vide et côtés : dans la fiche de la machine si elle existe, sinon dans l'exercice. */
+  function setGear(exId, g) {
+    const m = machineFor(exId), t = m || S.exPrefs[exId] || {};
+    ['inc', 'base', 'one'].forEach(k => { if (!(k in g)) return; if (g[k]) t[k] = g[k]; else delete t[k]; });
+    if (m) m.exIds.forEach(x => dropGear(x, Object.keys(g))); else S.exPrefs[exId] = t;
+    if (S.exPrefs[exId] && !Object.keys(S.exPrefs[exId]).length) delete S.exPrefs[exId];
+  }
+  function dropGear(exId, keys = ['inc', 'base', 'one']) { const o = S.exPrefs[exId]; if (!o) return; keys.forEach(k => delete o[k]); if (!Object.keys(o).length) delete S.exPrefs[exId]; }
   // pas de progression, dans l'unité affichée
   const incFor = ex => isLb() ? 5 : prefs(ex.id).inc || (ex.equip === 'Haltères' ? 2 : 2.5);
   const roundW = (kg, ex) => { const inc = incFor(ex); return fromU(Math.max(0, Math.round(toU(kg) / inc) * inc)); };
@@ -314,7 +336,7 @@
       const sets = p.items.reduce((a, i) => a + i.sets, 0);
       return `<div class="card prog press" data-a="prog-menu" data-id="${esc(p.id)}" style="--pc:${safeColor(p.color)}">
         <div class="badge">${esc((p.name[0] || '?').toUpperCase())}</div>
-        <div class="meta"><b>${esc(p.name)}</b><span>${p.items.length} exercices · ${sets} séries</span><span>${esc(names)}</span></div>
+        <div class="meta"><b>${esc(p.name)}</b><span>${p.items.length} exercices · ${sets} séries</span>${missingIn(p).length ? `<span class="miss">${missingIn(p).length} absent${missingIn(p).length > 1 ? 's' : ''} de ta salle</span>` : `<span>${esc(names)}</span>`}</div>
         <button class="go" data-a="start-prog" data-id="${esc(p.id)}" aria-label="Lancer ${esc(p.name)}">${ICON.play}</button>
       </div>`;
     }).join('');
@@ -601,7 +623,7 @@
         <div class="nm"><b>${esc(ex.name)}</b><span class="ex-sub">${esc((MUSCLE[ex.muscle] || {}).name || '')}${ex.equip ? ' · ' + esc(ex.equip) : ''}</span><span class="ex-sum">${esc(exSummary(e))}</span></div>
         <button class="more" data-a="ex-menu" data-ex="${esc(e.uid)}" aria-label="Options de ${esc(ex.name)}">${ICON.dots}</button></div>
       <div class="ex-body"><div class="ex-inner">
-        ${pf.note ? `<div class="ex-pin">📌 ${esc(pf.note)}</div>` : ''}
+        ${pf.gear || pf.note ? `<div class="ex-pin">📌 ${esc([pf.gear, pf.note].filter(Boolean).join(' · '))}</div>` : ''}
         ${e.note ? `<div class="ex-note">📝 ${esc(e.note)}</div>` : ''}
         ${c ? `<button class="coach-tip ${c.kind}" data-a="coach-why" data-ex="${esc(e.uid)}"><span class="ct-ic">✦</span><span class="ct-tx">Objectif <b>${c.w ? esc(fwu(c.w)) + ' × ' : ''}${esc(c.reps[0])}${c.reps.some(r => r !== c.reps[0]) ? '…' : ''}</b></span><em>${esc(c.label)}</em></button>` : ''}
         <div class="set-grid set-head"><div>Série</div><div>Précédent</div><div>${uL()}</div><div>Reps</div><div></div></div>
@@ -746,7 +768,7 @@
       <div class="fo-nav"><button class="fo-ar" data-a="fo-go" data-d="-1" aria-label="Exercice précédent" ${n === 0 ? 'disabled' : ''}>${ICON.chev}</button>
         <div class="fo-nm"><h2>${esc(ex.name)}</h2><span>${n + 1} sur ${l.length} · ${esc((MUSCLE[ex.muscle] || {}).name || '')}${sg ? ` · Supersérie ${sg.letter}` : ''}</span></div>
         <button class="fo-ar" data-a="fo-go" data-d="1" aria-label="Exercice suivant" ${n === l.length - 1 ? 'disabled' : ''}>${ICON.chev}</button></div>
-      ${pf.note || e.note ? `<div class="ex-pin">📌 ${esc([pf.note, e.note].filter(Boolean).join(' · '))}</div>` : ''}
+      ${pf.gear || pf.note || e.note ? `<div class="ex-pin">📌 ${esc([pf.gear, pf.note, e.note].filter(Boolean).join(' · '))}</div>` : ''}
       <div class="fo-ref"><div><span>Dernière fois</span><b class="num">${wr(p)}</b></div><div class="best"><span>Meilleur poids</span><b class="num">${wr(top)}</b></div>
         ${c && s.t !== 'w' ? `<button data-a="coach-why" data-ex="${esc(e.uid)}"><span>✦ Objectif</span><b class="num">${wr({ w: c.w, r: c.reps[Math.min(k, c.reps.length - 1)] })}</b></button>` : ''}</div>
       <div class="fo-sets">${e.sets.map((x, j) => {
@@ -942,8 +964,10 @@
       if (a === 'xp-inc') { inc = el.dataset.v ? +el.dataset.v : null; pick('[data-a="xp-inc"]'); haptic('light'); return true; }
       if (a === 'xp-save') {
         const note = $('#xp-note', s.el).value.trim().slice(0, 200);
-        const out = {}; if (lo !== 8 || hi !== 12) { out.lo = lo; out.hi = hi; } if (rest) out.rest = rest; if (note) out.note = note; if (inc) out.inc = inc; if (p.base) out.base = p.base; if (p.one) out.one = true;
+        const out = {}; if (lo !== 8 || hi !== 12) { out.lo = lo; out.hi = hi; } if (rest) out.rest = rest; if (note) out.note = note;
+        const o0 = S.exPrefs[exId] || {}; ['inc', 'base', 'one'].forEach(k => { if (o0[k]) out[k] = o0[k]; });
         if (Object.keys(out).length) S.exPrefs[exId] = out; else delete S.exPrefs[exId];
+        if (inc !== p.inc) setGear(exId, { inc });
         save(); closeSheet(s); haptic('success'); toast('Réglages enregistrés');
         if (onDone) onDone(); return true;
       }
@@ -1010,9 +1034,7 @@
     const setTotal = v => { total = v; list = platesFor(total, base, sides).out; draw(); };
     // réglages propres à la machine
     const keep = () => {
-      const o = Object.assign({}, S.exPrefs[exId]); delete o.base; delete o.one;
-      if (base) o.base = r2(fromU(base)); if (sides === 1) o.one = true;
-      if (Object.keys(o).length) S.exPrefs[exId] = o; else delete S.exPrefs[exId]; save();
+      setGear(exId, { base: base ? r2(fromU(base)) : 0, one: sides === 1 }); save();
     };
     draw();
     s.onAction = (a, el) => {
@@ -1764,9 +1786,9 @@
   }
 
   /* ---------------- Exercices ---------------- */
-  function exListHtml(filter, muscle, mode, picked) {
+  function exListHtml(filter, muscle, mode, picked, gymOnly) {
     const f = (filter || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const list = listEx().filter(e => (muscle === 'all' || e.muscle === muscle) && (!f || e.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(f)));
+    const list = listEx().filter(e => (!gymOnly || inGym(e)) && (muscle === 'all' || e.muscle === muscle) && (!f || e.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(f)));
     const freq = exFrequency();
     let html = '';
     MUSCLES.forEach(m => {
@@ -1781,7 +1803,7 @@
           ${mode === 'pick' ? `<div class="sel">${ICON.check}</div>` : `<div class="chev">${ICON.chev}</div>`}</div>`;
       });
     });
-    return html || `<div class="empty"><h3>Aucun résultat</h3><p>Crée cet exercice avec le bouton +.</p></div>`;
+    return html || `<div class="empty"><h3>Aucun résultat</h3><p>${gymOnly ? 'Aucune machine de ta salle ne correspond. Retire le filtre « Ma salle » pour tout voir.' : 'Crée cet exercice avec le bouton +.'}</p></div>`;
   }
   function chipsHtml(sel, action = 'muscle', withAll = true) {
     return `<div class="chips">${withAll ? `<button class="chip ${sel === 'all' ? 'on' : ''}" data-a="${action}" data-m="all">Tous</button>` : ''}${MUSCLES.map(m => `<button class="chip ${sel === m.id ? 'on' : ''}" data-a="${action}" data-m="${m.id}">${esc(m.name)}</button>`).join('')}</div>`;
@@ -1791,6 +1813,7 @@
     return `<div class="header"><div><div class="eyebrow">${listEx().length} exercices</div><h1>Exercices</h1></div>
         <button class="icon-btn" data-a="new-ex" aria-label="Créer un exercice">${ICON.plus}</button></div>
       <div class="search">${ICON.search}<input data-f="ex-search" placeholder="Rechercher un exercice" value="${esc(exFilter)}" autocomplete="off" aria-label="Rechercher un exercice"></div>
+      ${gymCard()}
       ${chipsHtml(S.ui.muscle)}
       <div class="ex-list" id="ex-list">${exListHtml(exFilter, S.ui.muscle, 'open')}</div>`;
   }
@@ -1843,15 +1866,18 @@
   function pickExercises(onDone, opts = {}) {
     const picked = []; let filter = '', muscle = 'all';
     const multi = opts.multi !== false;
+    let only = !opts.any && gymOn();
     const s = openSheet(`
       <div class="search">${ICON.search}<input id="pk-search" placeholder="Rechercher" autocomplete="off" aria-label="Rechercher"></div>
       ${chipsHtml('all', 'pk-muscle')}
-      <div class="ex-list" id="pk-list">${exListHtml('', 'all', multi ? 'pick' : 'one', picked)}</div>`,
+      ${S.gym.length && !opts.any ? `<button class="chip gym-chip ${only ? 'on' : ''}" data-a="pk-gym" aria-pressed="${only}">Ma salle seulement</button>` : ''}
+      <div class="ex-list" id="pk-list">${exListHtml('', 'all', multi ? 'pick' : 'one', picked, only)}</div>`,
       { title: esc(opts.title || 'Ajouter des exercices'), full: true, right: `<button class="x" data-a="pk-new">Créer</button>`, foot: multi ? `<button class="btn btn-primary btn-block" data-a="pk-done" id="pk-done" disabled style="opacity:.45">Ajouter</button>` : '' });
-    const refresh = () => { $('#pk-list', s.el).innerHTML = exListHtml(filter, muscle, multi ? 'pick' : 'one', picked); };
+    const refresh = () => { $('#pk-list', s.el).innerHTML = exListHtml(filter, muscle, multi ? 'pick' : 'one', picked, only); };
     const updBtn = () => { const b = $('#pk-done', s.el); if (!b) return; b.disabled = !picked.length; b.style.opacity = picked.length ? 1 : .45; b.textContent = picked.length ? `Ajouter ${picked.length} exercice${picked.length > 1 ? 's' : ''}` : 'Ajouter'; };
     $('#pk-search', s.el).addEventListener('input', e => { filter = e.target.value; refresh(); });
     s.onAction = (a, el) => {
+      if (a === 'pk-gym') { only = !only; el.classList.toggle('on', only); el.setAttribute('aria-pressed', only); refresh(); haptic('light'); return true; }
       if (a === 'pk-muscle') { muscle = el.dataset.m; $$('[data-a="pk-muscle"]', s.el).forEach(b => b.classList.toggle('on', b === el)); refresh(); return true; }
       if (a === 'pick-toggle') { const id = el.dataset.id; const k = picked.indexOf(id); if (k >= 0) picked.splice(k, 1); else picked.push(id); el.classList.toggle('picked', k < 0); haptic('light'); updBtn(); return true; }
       if (a === 'pick-one') { closeSheet(s); onDone([el.dataset.id]); return true; }
@@ -1912,6 +1938,7 @@
     const p = S.programs.find(x => x.id === id); if (!p) return;
     openSheet(`<div class="menu">
       <button data-a="start-prog" data-id="${esc(id)}">${ICON.play.replace('<svg', '<svg style="fill:currentColor;stroke:none"')} Lancer la séance</button>
+      ${missingIn(p).length ? `<button data-a="adapt-prog" data-id="${esc(id)}">${ICON.swap} Adapter à ma salle (${missingIn(p).length} à remplacer)</button>` : ''}
       <button data-a="edit-prog" data-id="${esc(id)}">${ICON.edit} Modifier</button>
       <button data-a="dup-prog" data-id="${esc(id)}">${ICON.copy} Dupliquer</button>
       <button class="danger" data-a="del-prog" data-id="${esc(id)}">${ICON.trash} Supprimer</button></div>`, { title: esc(p.name) });
@@ -1959,23 +1986,36 @@
       onFile('ph-m', 'Je regarde la machine…', c => V.recognize(c, step), showMatches, machineStep);
     }
     function showMatches(r) {
+      r.ranked = r.ranked.filter(x => !x.mId || machineById(x.mId));
+      const nameOf = x => x.mId ? machineById(x.mId).name : exById(x.exId).name;
+      const kinds = kindsOf(r.guess);
       const top = r.ranked[0];
       const sure = top && top.score >= 0.8 && (!r.ranked[1] || top.score - r.ranked[1].score > 0.04);
       const opts = r.ranked.filter(x => x.score >= 0.55);
       let html = `<img class="ph-img" src="${r.thumb}" alt="">`;
       if (sure) {
-        html += `<div class="ph-q">C'est bien <b>${esc(exById(top.exId).name)}</b> ?</div>
-          <button class="btn btn-primary btn-block" data-a="ph-pick" data-id="${esc(top.exId)}">Oui, c'est ça</button>
-          ${opts.slice(1).map(o => `<button class="btn btn-ghost btn-block" data-a="ph-pick" data-id="${esc(o.exId)}" style="margin-top:8px">${esc(exById(o.exId).name)}</button>`).join('')}`;
+        html += `<div class="ph-q">C'est bien <b>${esc(nameOf(top))}</b> ?</div>
+          <button class="btn btn-primary btn-block" data-a="ph-pick" data-m="${esc(top.mId || '')}" data-id="${esc(top.exId)}">Oui, c'est ça</button>
+          ${opts.slice(1).map(o => `<button class="btn btn-ghost btn-block" data-a="ph-pick" data-m="${esc(o.mId || '')}" data-id="${esc(o.exId)}" style="margin-top:8px">${esc(nameOf(o))}</button>`).join('')}`;
       } else if (opts.length) {
         html += `<div class="ph-q">Je ne suis pas sûr. C'est l'un de ceux-là ?</div>
-          ${opts.map((o, i) => `<button class="btn ${i ? 'btn-ghost' : 'btn-primary'} btn-block" data-a="ph-pick" data-id="${esc(o.exId)}" style="margin-top:8px">${esc(exById(o.exId).name)}</button>`).join('')}`;
+          ${opts.map((o, i) => `<button class="btn ${i ? 'btn-ghost' : 'btn-primary'} btn-block" data-a="ph-pick" data-m="${esc(o.mId || '')}" data-id="${esc(o.exId)}" style="margin-top:8px">${esc(nameOf(o))}</button>`).join('')}`;
+      } else if (kinds.length) {
+        html += `<div class="ph-q">Je ne connais pas encore cette machine. On dirait :</div>
+          ${kinds.map(k => `<button class="btn btn-ghost btn-block" data-a="ph-kind" data-k="${esc(k.name)}" style="margin-top:8px">${esc(k.name)}</button>`).join('')}`;
       } else {
         html += `<div class="ph-q">${V.total() ? 'Je ne reconnais pas encore cette machine.' : 'Première photo de machine !'} Dis-moi quel exercice c'est, je m'en souviendrai.</div>`;
       }
-      html += `<button class="btn btn-ghost btn-block" data-a="ph-other" style="margin-top:8px">${opts.length ? 'Un autre exercice' : 'Choisir l\'exercice'}</button>`;
+      html += `<button class="btn btn-ghost btn-block" data-a="ph-other" style="margin-top:8px">${opts.length || (!sure && kinds.length) ? 'Autre chose' : 'Choisir l\'exercice'}</button>`;
       box().innerHTML = html;
-      s.vec = r.vector;
+      s.vec = r.vector; s.shot = r.shot; s.kinds = kinds;
+    }
+    // machine à plusieurs exercices : lequel aujourd'hui ?
+    function chooseEx(ids, name, m, kind) {
+      if (ids.length === 1) { exId = ids[0]; learn(m, kind); weightStep(); return; }
+      box().innerHTML = `${steps(1)}<div class="ph-ex">${esc(name)}</div><div class="ph-q">Quel exercice y fais-tu maintenant ?</div>
+        ${ids.map(x => `<button class="btn btn-ghost btn-block" data-a="ph-ex" data-id="${esc(x)}" style="margin-top:8px">${esc(exById(x).name)}</button>`).join('')}`;
+      s.pend = { m, kind };
     }
     function weightStep() {
       const ex = exById(exId);
@@ -1995,10 +2035,19 @@
       if (cands.length) haptic('success');
       onFile('ph-w2', 'Je lis la charge…', c => V.readWeight(c, step), confirmWeight, weightStep);
     }
-    const learn = vec => V.learn(exId, vec).then(ok => { if (!ok) toast('Mémoire pleine : cette photo ne sera pas retenue'); });
+    let mId = null;
+    // une photo confirmée entre aussi dans Ma salle, si c'est une machine
+    function learn(m, kind) {
+      if (!s.vec) return;
+      m = m || machineFor(exId);
+      if (!m && (kind || NEEDS.includes(exById(exId).equip))) { m = { id: 'm-' + uid(), name: (kind || exById(exId)).name, exIds: kind ? kind.exIds.slice() : [exId], t: Date.now() }; S.gym.push(m); save(); }
+      if (m) { mId = m.id; if (!Gym.photo(m.id)) Gym.setPhoto(m.id, s.shot); }
+      V.learn(exId, s.vec, mId).then(ok => { if (!ok) toast('Mémoire pleine : cette photo ne sera pas retenue'); });
+    }
     function apply(kg) {
       let e = target || S.active.exercises.find(x => x.exId === exId && x.sets.some(st => !st.done));
       if (!e) { e = makeEx(exId); S.active.exercises.push(e); }
+      if (mId) e.mId = mId;
       let i = e.sets.findIndex(st => !st.done);
       if (i < 0) { e.sets.push({ w: null, r: null, done: false }); i = e.sets.length - 1; }
       if (kg != null) e.sets.forEach((st, k) => { if (!st.done && k >= i) st.w = kg; });
@@ -2012,16 +2061,203 @@
     s.onAction = (a, el) => {
       if (a === 'ph-manual' || a === 'ph-other') {
         if (a === 'ph-manual' && $('.spin', s.el)) { run++; machineStep(); }
-        pickExercises(ids => { exId = ids[0]; if (s.vec) learn(s.vec); weightStep(); }, { multi: false, title: 'Quel exercice ?' });
+        pickExercises(ids => { exId = ids[0]; learn(); weightStep(); }, { multi: false, any: true, title: 'Quel exercice ?' });
         return true;
       }
-      if (a === 'ph-pick') { exId = el.dataset.id; if (s.vec) learn(s.vec); haptic('light'); weightStep(); return true; }
+      if (a === 'ph-pick') { haptic('light'); const m = machineById(el.dataset.m); if (m) chooseEx(m.exIds, m.name, m); else chooseEx([el.dataset.id]); return true; }
+      if (a === 'ph-kind') { haptic('light'); const k = s.kinds.find(x => x.name === el.dataset.k); chooseEx(k.exIds, k.name, null, k); return true; }
+      if (a === 'ph-ex') { haptic('light'); exId = el.dataset.id; learn(s.pend.m, s.pend.kind); weightStep(); return true; }
       if (a === 'ph-skip') { apply(null); return true; }
       if (a === 'ph-alt') { $('#ph-kg', s.el).value = fmtN(+el.dataset.v); haptic('light'); return true; }
       if (a === 'ph-ok') { const kg = fromU(num($('#ph-kg', s.el).value)); if (kg == null || kg < 0 || kg > 2000) { $('#ph-kg', s.el).focus(); toast('Indique la charge'); return true; } apply(kg); return true; }
     };
     if (!V) { box().innerHTML = '<div class="empty"><h3>Indisponible</h3><p>La reconnaissance par photo n\'a pas pu se charger.</p></div>'; return; }
     if (target) weightStep(); else machineStep();
+  }
+
+  /* ---------------- Ma salle ---------------- */
+  const kindsOf = g => (g || []).filter(k => k.name && k.p > 0.06).slice(0, 3).map(k => ({ name: k.name, exIds: k.exIds.filter(x => exById(x)) }));
+  const exNames = ids => ids.map(x => exById(x).name).join(', ');
+  const plur = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
+  const machinePic = (m, cls = '') => Gym.photo(m.id) ? `<img class="${cls}" src="${Gym.photo(m.id)}" alt="">` : `<span class="gy-no ${cls}">${ICON.plates}</span>`;
+  function gymCard() {
+    const n = S.gym.length;
+    return `<button class="card gym-card press" data-a="gym"><div class="gc-pics">${n ? S.gym.slice(-3).map(m => machinePic(m)).join('') : `<span class="gy-no">${ICON.camera}</span>`}</div>
+      <div class="gc-tx"><b>Ma salle</b><span>${n ? plur(n, 'machine') + (gymOn() ? ' · filtre actif' : '') : 'Filme le tour de ta salle, Fonte retient les machines'}</span></div>${ICON.chev}</button>`;
+  }
+  function gymSheet() {
+    const s = openSheet('<div id="gy"></div>', { title: 'Ma salle', full: true, onClose: () => { if (!S.active || S.ui.tab !== 'seance') render(); } });
+    s.redraw = () => {
+      const n = S.gym.length;
+      $('#gy', s.el).innerHTML = `
+        <div class="gy-add"><label class="press"><input type="file" accept="video/*" capture="environment" data-gy="video" hidden>${ICON.camera}<b>Filmer le tour</b><span>2 secondes par machine</span></label>
+          <label class="press"><input type="file" accept="image/*,video/*" multiple data-gy="files" hidden>${ICON.plus}<b>Photos ou vidéo</b><span>déjà dans le téléphone</span></label></div>
+        ${n ? '' : `<ol class="gy-how"><li>Arrête-toi 2 à 3 secondes devant chaque machine, prise en entier.</li><li>Fonte repère les arrêts et te propose un nom pour chacune.</li><li>Tu confirmes. La vidéo n'est ni envoyée ni gardée.</li></ol>`}
+        ${n ? `<div class="field gy-only"><label>Exercices proposés</label><div class="seg"><button class="${S.settings.gymOnly ? '' : 'on'}" data-a="gy-only" data-v="0">Tous</button><button class="${S.settings.gymOnly ? 'on' : ''}" data-a="gy-only" data-v="1">Ma salle seulement</button></div>
+          <p class="faint fhelp">Barre, haltères et poids du corps restent toujours proposés.</p></div>
+        <div class="gy-grid">${S.gym.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(m => `<button class="press" data-a="gy-open" data-id="${esc(m.id)}">${machinePic(m)}<b>${esc(m.name)}</b><span>${m.exIds.length > 1 ? plur(m.exIds.length, 'exercice') : esc((MUSCLE[exById(m.exIds[0]).muscle] || {}).name || '')}</span></button>`).join('')}</div>` : ''}
+        <button class="btn btn-ghost btn-block" data-a="gy-new" style="margin-top:14px">${ICON.plus} Ajouter sans photo</button>`;
+      $$('[data-gy]', s.el).forEach(i => i.addEventListener('change', () => { const f = [...i.files]; i.value = ''; if (f.length) tourSheet(f, () => s.redraw()); }));
+    };
+    s.redraw();
+    s.onAction = (a, el) => {
+      if (a === 'gy-only') { S.settings.gymOnly = el.dataset.v === '1'; save(); haptic('light'); s.redraw(); return true; }
+      if (a === 'gy-open') { machineSheet(el.dataset.id, () => s.redraw()); return true; }
+      if (a === 'gy-new') { pickExercises(ids => { const m = addMachine({ name: nameFor(ids), exIds: ids }); s.redraw(); machineSheet(m.id, () => s.redraw()); }, { any: true, title: 'Quels exercices y fais-tu ?' }); return true; }
+    };
+  }
+  const nameFor = ids => ids.slice(0, 2).map(x => exById(x).name).join(' + ').slice(0, 60);
+  function addMachine(o, shot, vectors) {
+    const m = { id: 'm-' + uid(), name: o.name, exIds: o.exIds.slice(), t: Date.now() };
+    S.gym.push(m); save();
+    if (shot) Gym.setPhoto(m.id, shot).then(ok => { if (!ok) toast('Mémoire pleine : photo non gardée'); });
+    (vectors || []).forEach(v => window.FonteVision.learn(m.exIds[0], v, m.id));
+    return m;
+  }
+  /** Retire une machine, sa photo et ce qui a été appris ; renvoie de quoi l'annuler. */
+  function removeMachine(id) {
+    const V = window.FonteVision, k = S.gym.findIndex(m => m.id === id), m = S.gym[k], pic = Gym.photo(id), learned = V.exportSamples();
+    S.gym.splice(k, 1); if (!S.gym.length) S.settings.gymOnly = false; save(); Gym.setPhoto(id, ''); V.forgetMachine(id);
+    return () => { S.gym.splice(k, 0, m); save(); Gym.setPhoto(id, pic); V.importSamples(learned); };
+  }
+  function machineSheet(id, onDone) {
+    const m = machineById(id); if (!m) return;
+    const pf = prefs(m.exIds[0]), d = { name: m.name, exIds: m.exIds.slice(), note: m.note || '', inc: m.inc || pf.inc, base: m.base || pf.base, one: m.one || pf.one, shot: null, vec: null };
+    const s = openSheet('<div id="mc"></div>', { title: 'Machine', full: true, foot: `<button class="btn btn-primary btn-block" data-a="mc-save">Enregistrer</button>` });
+    const draw = () => {
+      $('#mc', s.el).innerHTML = `
+        <label class="mc-pic press"><input type="file" accept="image/*" capture="environment" id="mc-ph" hidden>${d.shot ? `<img src="${d.shot}" alt="">` : machinePic(m)}<span>${ICON.camera} ${d.shot || Gym.photo(m.id) ? 'Changer la photo' : 'Ajouter une photo'}</span></label>
+        <div class="field"><label for="mc-name">Nom</label><input id="mc-name" maxlength="60" value="${esc(d.name)}"></div>
+        <div class="field"><label>Exercices possibles</label>${d.exIds.map(x => `<div class="mc-ex"><span>${esc(exById(x).name)}</span><button class="we-x" data-a="mc-rm" data-id="${esc(x)}" aria-label="Retirer ${esc(exById(x).name)}">${ICON.x}</button></div>`).join('')}
+          <button class="add-set" data-a="mc-add">${ICON.plus} Ajouter un exercice</button></div>
+        <div class="field"><label for="mc-note">Mes réglages</label><input id="mc-note" maxlength="200" placeholder="Ex. siège cran 4, dossier 2" value="${esc(d.note)}"><p class="faint fhelp">Affichés pendant la séance.</p></div>
+        ${isLb() ? '' : `<div class="field"><label>Pas de la charge</label><div class="seg wrap">${[null, ...Store.STEPS].map(v => `<button class="${v === (d.inc || null) ? 'on' : ''}" data-a="mc-inc" data-v="${v == null ? '' : v}">${v == null ? 'Défaut' : Ruler.fmt(v) + ' kg'}</button>`).join('')}</div></div>`}
+        <div class="field"><label for="mc-base">Poids à vide, machine à disques (${uL()})</label><input id="mc-base" class="num" inputmode="decimal" placeholder="0" value="${d.base ? esc(Ruler.fmt(toU(d.base))) : ''}"></div>
+        <button class="btn btn-danger btn-block" data-a="mc-del">Supprimer cette machine</button>`;
+      $('#mc-name', s.el).addEventListener('input', e => { d.name = e.target.value; });
+      $('#mc-note', s.el).addEventListener('input', e => { d.note = e.target.value; });
+      $('#mc-base', s.el).addEventListener('input', e => { d.base = Math.max(0, Math.min(300, fromU(num(e.target.value)) || 0)); });
+      $('#mc-ph', s.el).addEventListener('change', async e => {
+        const f = e.target.files[0], V = window.FonteVision; if (!f) return;
+        try { const c = await V.fileToCanvas(f); d.shot = V.shot(c); if (s.el.isConnected) draw(); d.vec = await V.look(c); } catch (err) { Diag.add('photo machine', err); toast(d.shot ? 'Photo gardée, mais pas apprise pour la reconnaissance' : 'Photo illisible'); }
+      });
+    };
+    draw();
+    s.onAction = (a, el) => {
+      if (a === 'mc-rm') { if (d.exIds.length === 1) { toast('Garde au moins un exercice'); haptic('warn'); return true; } d.exIds = d.exIds.filter(x => x !== el.dataset.id); draw(); haptic('light'); return true; }
+      if (a === 'mc-add') { pickExercises(ids => { d.exIds = [...new Set(d.exIds.concat(ids))]; draw(); }, { any: true }); return true; }
+      if (a === 'mc-inc') { d.inc = el.dataset.v ? +el.dataset.v : null; $$('[data-a="mc-inc"]', s.el).forEach(b => b.classList.toggle('on', b === el)); haptic('light'); return true; }
+      if (a === 'mc-del') { closeSheet(s); const undo = removeMachine(id); if (onDone) onDone(); toast(`${m.name} supprimée`, { undo: () => { undo(); if (onDone) onDone(); } }); haptic('warn'); return true; }
+      if (a === 'mc-save') {
+        m.name = d.name.trim() || nameFor(d.exIds); m.exIds = d.exIds;
+        const put = (k, v) => { if (v) m[k] = v; else delete m[k]; };
+        put('note', d.note.trim()); put('inc', d.inc); put('base', Math.round(d.base * 100) / 100); put('one', d.one); m.exIds.forEach(x => dropGear(x));
+        if (d.shot) Gym.setPhoto(m.id, d.shot); if (d.vec) window.FonteVision.learn(m.exIds[0], d.vec, m.id);
+        save(); closeSheet(s); haptic('success'); toast('Machine enregistrée'); if (onDone) onDone(); return true;
+      }
+    };
+  }
+  /** Tour de la salle : analyse des fichiers, puis une carte à confirmer par machine. */
+  function tourSheet(files, onDone) {
+    const V = window.FonteVision; let gone = false, list = null, i = 0, added = 0, undo = null;
+    const s = openSheet(`<div id="tr"></div>`, { title: 'Tour de la salle', full: true, onClose: () => {
+      gone = true; if (onDone) onDone();
+      if (list && i < list.length) { const rest = list.slice(i); toast(`${plur(rest.length, 'machine')} à confirmer`, { undo: () => tourSheet(rest, onDone), label: 'Reprendre' }); }
+    } });
+    const box = () => $('#tr', s.el);
+    async function scan() {
+      box().innerHTML = `<div class="tr-scan"><span class="spin"></span><b id="tr-tx" role="status">Préparation…</b><div class="tr-bar"><i id="tr-b"></i></div><p class="ph-hint">Garde Fonte ouverte pendant l'analyse. Rien ne quitte le téléphone.</p></div>`;
+      const on = (t, f) => { if (gone) return; $('#tr-tx', s.el).textContent = t; if (f) $('#tr-b', s.el).style.width = f * 100 + '%'; };
+      try {
+        const vids = files.filter(f => /^video\//.test(f.type) || /\.(mov|mp4|m4v|webm)$/i.test(f.name)), pics = files.filter(f => !vids.includes(f)); let out = [];
+        for (const f of vids) out = out.concat(await Gym.scanVideo(f, on, () => gone) || []);
+        if (pics.length && !gone) out = out.concat(await Gym.scanPhotos(pics, on, () => gone) || []);
+        if (gone) return;
+        list = out; haptic('success'); if (list.length) card(); else none();
+      } catch (e) {
+        console.error(e); Diag.add('tour de la salle', e); if (gone) return; haptic('warn');
+        box().innerHTML = `<div class="empty"><h3>L'analyse n'a pas abouti</h3><p>${navigator.onLine === false ? 'La première utilisation demande une connexion.' : /illisible/.test(e.message) ? 'Cette vidéo ne peut pas être lue ici. Essaie avec des photos.' : 'Réessaie, ou ajoute les machines en photo.'}</p></div><button class="btn btn-primary btn-block" data-a="tr-retry">Réessayer</button>`;
+      }
+    }
+    const none = () => { box().innerHTML = '<div class="empty"><h3>Aucune machine repérée</h3><p>Arrête-toi 2 à 3 secondes devant chaque machine, sans bouger. Tu peux aussi choisir plusieurs photos d\'un coup.</p></div><button class="btn btn-ghost btn-block" data-a="tr-close">Fermer</button>'; };
+    function card() {
+      if (i >= list.length) return end();
+      const g = list[i], v = g.vectors[0], known = V.match(v).filter(x => x.mId && machineById(x.mId) && x.score >= 0.8).slice(0, 1), guess = V.guess(v), skip = guess[0] && guess[0].skip && guess[0].p > 0.5 && !known.length;
+      g.kinds = kindsOf(guess);
+      box().innerHTML = `<div class="tr-top"><span>${i + 1} sur ${list.length}</span><div class="tr-bar"><i style="width:${i / list.length * 100}%"></i></div>${undo ? '<button data-a="tr-back">Retour</button>' : ''}</div>
+        <img class="tr-img" src="${g.shot}" alt="Machine ${i + 1}">
+        <div class="ph-q">${skip ? (guess[0].skip === 'cardio' ? 'On dirait un appareil de cardio.' : 'On dirait des poids libres ou un banc.') : known.length ? 'Déjà dans ta salle ?' : 'Quelle est cette machine ?'}</div>
+        ${skip ? '<button class="btn btn-primary btn-block" data-a="tr-skip">Passer</button>' : ''}
+        ${known.map(x => `<button class="btn btn-primary btn-block" data-a="tr-known" data-id="${esc(x.mId)}">Oui : ${esc(machineById(x.mId).name)}</button>`).join('')}
+        <div class="tr-opts">${g.kinds.map((k, n) => `<button class="press" data-a="tr-kind" data-n="${n}"><b>${esc(k.name)}</b><span>${esc(exNames(k.exIds))}</span></button>`).join('')}
+        <button class="press" data-a="tr-other"><b>Autre machine…</b><span>Choisir un ou plusieurs exercices</span></button></div>
+        ${skip ? '' : '<button class="btn btn-ghost btn-block" data-a="tr-skip">Passer</button>'}`;
+      const top = s.el.querySelector('.sheet-body'); if (top) top.scrollTop = 0;
+    }
+    const next = back => { undo = back; i++; haptic('medium'); card(); };
+    function end() {
+      box().innerHTML = `<div class="empty"><div class="big">🏋️</div><h3>${added ? plur(added, 'machine') + ' ajoutée' + (added > 1 ? 's' : '') : 'Tour terminé'}</h3><p>Ta salle en compte ${S.gym.length}. Il en manque ? Filme-les ou prends-les en photo, elles s'ajouteront.${S.gym.length && !S.settings.gymOnly ? ' Si elle est complète, Fonte ne proposera plus que les exercices possibles ici.' : ''}</p></div>
+        ${S.gym.length && !S.settings.gymOnly ? '<button class="btn btn-primary btn-block" data-a="tr-all">Ma salle est complète</button>' : ''}
+        <button class="btn btn-ghost btn-block" data-a="tr-close" style="margin-top:8px">${S.settings.gymOnly ? 'Terminer' : 'Je compléterai plus tard'}</button>`;
+    }
+    const add = o => { const g = list[i], m = addMachine(o, g.shot, g.vectors); added++; next(() => { removeMachine(m.id); added--; }); };
+    s.onAction = (a, el) => {
+      if (a === 'tr-retry') { scan(); return true; }
+      if (a === 'tr-close') { closeSheet(s); return true; }
+      if (a === 'tr-all') { S.settings.gymOnly = true; save(); haptic('success'); closeSheet(s); toast('Fonte propose maintenant ce que ta salle permet'); return true; }
+      if (a === 'tr-back') { const u = undo; undo = null; u(); i--; haptic('light'); card(); return true; }
+      if (a === 'tr-skip') { next(() => { }); return true; }
+      if (a === 'tr-known') { const m = machineById(el.dataset.id), old = V.exportSamples(); list[i].vectors.forEach(v => V.learn(m.exIds[0], v, m.id)); next(() => V.importSamples(old)); return true; }
+      if (a === 'tr-kind') { add(list[i].kinds[+el.dataset.n]); return true; }
+      if (a === 'tr-other') { pickExercises(ids => add({ name: nameFor(ids), exIds: ids }), { any: true, title: 'Quels exercices y fais-tu ?' }); return true; }
+    };
+    // fichiers à analyser, ou machines déjà repérées qu'il reste à confirmer
+    if (files[0] && files[0].vectors) { list = files; card(); } else scan();
+  }
+
+  /* ---------------- S'adapter à la salle ---------------- */
+  const missingIn = p => gymOn() ? p.items.filter(it => !inGym(exById(it.exId))) : [];
+  /** Exercices du même muscle, faisables ici : d'abord ceux que l'utilisateur fait le plus. */
+  function alternatives(exId, taken) {
+    const ex = exById(exId), fr = exFrequency();
+    return listEx().filter(x => x.id !== exId && x.muscle === ex.muscle && !taken.includes(x.id) && (!gymOn() || inGym(x)))
+      .sort((a, b) => (fr[b.id] || 0) - (fr[a.id] || 0) || (NEEDS.includes(b.equip) === NEEDS.includes(ex.equip)) - (NEEDS.includes(a.equip) === NEEDS.includes(ex.equip))).slice(0, 5);
+  }
+  function adaptSheet(id) {
+    const p = S.programs.find(x => x.id === id), miss = p ? missingIn(p) : []; if (!miss.length) return;
+    const taken = p.items.map(x => x.exId), choice = new Map();
+    miss.forEach(it => { const a = alternatives(it.exId, taken.concat([...choice.values()]))[0]; choice.set(it, a ? a.id : ''); });
+    const s = openSheet('<div id="ad"></div>', { title: `Adapter ${esc(p.name)}`, full: true, foot: `<button class="btn btn-primary btn-block" data-a="ad-ok">Adapter le programme</button>` });
+    const draw = () => {
+      $('#ad', s.el).innerHTML = `<p class="muted" style="margin:0 0 14px">Ces exercices n'ont pas de machine dans ta salle. Choisis par quoi les remplacer.</p>` + miss.map((it, n) => {
+        const cur = choice.get(it), others = [...choice].filter(([k]) => k !== it).map(([, v]) => v);
+        return `<div class="card ad-row"><b>${esc(exById(it.exId).name)}</b><div class="we-prog">${alternatives(it.exId, taken.concat(others)).map(x => `<button class="chip ${x.id === cur ? 'on' : ''}" data-a="ad-pick" data-n="${n}" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}<button class="chip ${cur ? '' : 'on'}" data-a="ad-pick" data-n="${n}" data-id="">Garder</button></div></div>`;
+      }).join('');
+    };
+    draw();
+    s.onAction = (a, el) => {
+      if (a === 'ad-pick') { choice.set(miss[+el.dataset.n], el.dataset.id); draw(); haptic('light'); return true; }
+      if (a === 'ad-ok') {
+        const before = JSON.parse(JSON.stringify(p.items)); choice.forEach((v, it) => { if (v) it.exId = v; });
+        save(); closeSheet(s); render(); haptic('success'); toast('Programme adapté', { undo: () => { p.items = before; save(); render(); } }); return true;
+      }
+    };
+  }
+  function swapSheet(e) {
+    const alts = alternatives(e.exId, S.active.exercises.map(x => x.exId));
+    const to = id => {
+      const done = e.sets.filter(x => x.done), left = e.sets.length - done.length, l = S.active.exercises;
+      const n = Object.assign(makeEx(id, left || 3), e.ss ? { ss: e.ss } : {});
+      // les séries déjà validées restent sur l'exercice d'origine
+      if (done.length) { e.sets = done; l.splice(l.indexOf(e) + 1, 0, n); } else l[l.indexOf(e)] = n;
+      S.active.focus = n.uid; fSet = null; save(); render(); haptic('success'); toast(`Remplacé par ${exById(id).name}`);
+    };
+    const s = openSheet(`<div class="tr-opts">${alts.map(x => { const b = bestFor(x.id).top; return `<button class="press" data-a="sw" data-id="${esc(x.id)}"><b>${esc(x.name)}</b><span>${esc(x.equip)}${b ? ` · meilleur ${esc(fw(b.w))} × ${esc(b.r)}` : ''}</span></button>`; }).join('')}
+      <button class="press" data-a="sw-all"><b>Toute la liste…</b><span>Choisir un autre exercice</span></button></div>`, { title: `Remplacer ${esc(exById(e.exId).name)}` });
+    s.onAction = (a, el) => {
+      if (a === 'sw') { closeSheet(s); to(el.dataset.id); return true; }
+      if (a === 'sw-all') { closeSheet(s); pickExercises(ids => to(ids[0]), { multi: false, title: 'Remplacer par' }); return true; }
+    };
   }
 
   /* ---------------- Feuilles (glisser pour fermer, avec ressort) ---------------- */
@@ -2231,11 +2467,12 @@
         const dropped = d.workouts.length - clean.workouts.length;
         confirmSheet('Remplacer tes données ?', `Ce fichier contient ${clean.workouts.length} séance${clean.workouts.length > 1 ? 's' : ''}${dropped > 0 ? ` (${dropped} illisible${dropped > 1 ? 's' : ''} ignorée${dropped > 1 ? 's' : ''})` : ''}. Tes données actuelles seront remplacées. Tu pourras annuler juste après.`, 'Importer', () => {
           const V = window.FonteVision;
-          const before = JSON.parse(JSON.stringify(S)), beforeVision = V ? V.exportSamples() : [];
+          const before = JSON.parse(JSON.stringify(S)), beforeVision = V ? V.exportSamples() : [], beforePhotos = Gym.all();
           if (V) V.importSamples(Store.sanitizeVision(d.vision));
+          Gym.replace(d.gymPhotos);
           S = clean; S.ui.tab = 'seance'; invalidate(); applySettings();
           save(true); while (stack.length) closeSheet(); render(true);
-          toast('Données importées', { undo: () => { S = before; invalidate(); if (V) V.importSamples(beforeVision); applySettings(); save(true); render(true); } });
+          toast('Données importées', { undo: () => { S = before; invalidate(); if (V) V.importSamples(beforeVision); Gym.replace(beforePhotos); applySettings(); save(true); render(true); } });
         });
     };
     s.onAction = (a, el) => {
@@ -2271,6 +2508,7 @@
         confirmSheet('Tout effacer ?', 'Toutes tes séances, programmes et exercices perso seront supprimés de cet iPhone. Pense à exporter avant.', 'Tout effacer', async () => {
           await Store.clear(); try { localStorage.removeItem('fonte.vision'); } catch (e) { }
           if (window.FonteVision) window.FonteVision.importSamples([]);
+          Gym.replace({});
           S = defaults(); invalidate(); applySettings(); save(true); while (stack.length) closeSheet(); render(true); toast('Données effacées');
         }, true);
         return true;
@@ -2288,7 +2526,7 @@
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     toast(msg || 'Fichier téléchargé'); return true;
   }
-  const backupPayload = () => { const p = Object.assign({}, S, { exportedAt: new Date().toISOString(), vision: window.FonteVision ? window.FonteVision.exportSamples() : [] }); delete p.active; return p; };
+  const backupPayload = () => { const p = Object.assign({}, S, { exportedAt: new Date().toISOString(), vision: window.FonteVision ? window.FonteVision.exportSamples() : [], gymPhotos: Gym.all() }); delete p.active; return p; };
   // chiffrement : clé dérivée du mot de passe (PBKDF2-SHA256), puis AES-GCM 256 bits
   const KDF_ITER = 310000;
   const toB64 = buf => { const u = new Uint8Array(buf); let s2 = ''; for (let i = 0; i < u.length; i += 0x8000) s2 += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s2); };
@@ -2400,6 +2638,8 @@
   const actions = {
     'start-photo': () => { if (S.active) return resumeOrWarn(); newWorkout('Séance libre', []); photoFlow(); },
     'photo': () => photoFlow(),
+    'gym': () => gymSheet(),
+    'adapt-prog': el => { const id = el.dataset.id; closeAll(); adaptSheet(id); },
     'forget-photos': el => { const V = window.FonteVision; if (V) V.forget(el.dataset.id); closeAll(); toast('Photos oubliées'); },
     'start-empty': () => { if (S.active) return resumeOrWarn(); newWorkout('Séance libre', []); },
     'start-prog': el => { closeAll(); if (S.active) return resumeOrWarn(); const p = S.programs.find(x => x.id === el.dataset.id); if (p) newWorkout(p.name, p.items, p.color); },
@@ -2466,7 +2706,7 @@
         <button data-a="em-prefs">${ICON.gear} Réglages de l'exercice</button>
         <button data-a="em-photo">${ICON.camera} Lire la charge en photo</button>
         <button data-a="em-note">${ICON.note} ${e.note ? 'Modifier la note' : 'Ajouter une note'}</button>
-        <button data-a="em-swap">${ICON.swap} Remplacer l'exercice</button>
+        <button data-a="em-swap">${ICON.swap} Machine prise ? Remplacer</button>
         ${idx > 0 ? `<button data-a="em-up">${ICON.up} Monter</button>` : ''}
         ${idx < S.active.exercises.length - 1 ? `<button data-a="em-ss">${ICON.link} ${ssInfo(e) && ssInfo(e).next ? 'Délier de l\'exercice suivant' : 'Supersérie avec l\'exercice suivant'}</button>` : ''}
         ${ssInfo(e) && !ssInfo(e).next ? `<button data-a="em-ss-out">${ICON.link} Sortir de la supersérie</button>` : ''}
@@ -2504,7 +2744,7 @@
         else if (a === 'em-warm') { closeSheet(s); addWarmup(e); return true; }
         else if (a === 'em-plates') { closeSheet(s); platesSheet(e.exId, e.uid); return true; }
         else if (a === 'em-prefs') { closeSheet(s); exPrefsSheet(e.exId, () => render()); return true; }
-        else if (a === 'em-swap') { closeSheet(s); pickExercises(ids => { e.exId = ids[0]; save(); rerenderEx(e.uid); }, { multi: false, title: 'Remplacer par' }); return true; }
+        else if (a === 'em-swap') { closeSheet(s); swapSheet(e); return true; }
         else if (a === 'em-note') {
           closeSheet(s);
           const n = openSheet(`<div class="field"><textarea id="em-n" maxlength="500" placeholder="Réglage de la machine, sensation, consigne…">${esc(e.note || '')}</textarea></div>`, { title: 'Note', foot: `<button class="btn btn-primary btn-block" data-a="em-ns">Enregistrer</button>` });
@@ -2649,6 +2889,7 @@
     let d = null;
     try { d = await Store.load(); } catch (e) { Diag.add('lecture des données', e); d = null; }
     if (window.FonteVision) await window.FonteVision.ready.catch(e => Diag.add('photos apprises', e));
+    await Gym.ready;
     S = d ? Store.sanitize(d, defaults) : defaults();
     invalidate(); applySettings(); bindSwipe();
     render(true);
