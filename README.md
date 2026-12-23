@@ -24,6 +24,7 @@ App web installable sur iPhone (PWA), gratuite, qui marche hors ligne. Les donn�
 - Bilan : volume de la période, anneaux de la semaine, indicateurs clés avec tendance, volume par semaine ou par mois, équilibre musculaire, jours d'entraînement, exercices phares, records récents.
 - Saisie par photo : photo de la machine (reconnue à partir de tes propres photos précédentes) puis photo de la charge (lecture du chiffre). Tout se fait sur le téléphone.
 - Programmes (Push, Pull, Jambes fournis, modifiables), historique avec carte d'activité cliquable, courbes de progression (1RM estimé, charge max, volume) avec période, tendance et record, records.
+- Échange avec Mida, l'app d'alimentation : importer une sauvegarde Mida ajoute ses pesées et tours de taille, sans toucher aux séances. Mida lit de même une sauvegarde Fonte.
 - Bibliothèque de 69 exercices + exercices perso. Export / import de sauvegarde.
 
 ## Installer sur l'iPhone
