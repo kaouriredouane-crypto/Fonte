@@ -129,6 +129,7 @@ function openSettings() {
     e.target.value = '';
   });
   const importParsed = d => {
+      if (d && d.app === 'mida') { importMida(d); return; }
       if (!d || typeof d !== 'object' || !Array.isArray(d.workouts)) { toast('Fichier non reconnu'); return; }
       const clean = Store.sanitize(d, defaults);
       const dropped = d.workouts.length - clean.workouts.length;
@@ -207,6 +208,18 @@ async function encryptBackup(pw) {
   const key = await pwKey(pw, salt, KDF_ITER);
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(backupPayload())));
   return { fonte: 'chiffre', v: 1, kdf: 'PBKDF2-SHA256', iter: KDF_ITER, cipher: 'AES-GCM-256', salt: toB64(salt), iv: toB64(iv), data: toB64(ct) };
+}
+/** Sauvegarde de Mida, l'app d'alimentation : on n'en prend que le poids et le tour de taille, les séances ne bougent pas. */
+function importMida(d) {
+  const kd = t => { const x = new Date(t); return new Date(x - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const src = d.weights && typeof d.weights === 'object' ? d.weights : {}, has = new Set(S.body.filter(b => b.kg != null).map(b => kd(b.t))), now = Date.now();
+  const add = Object.keys(src).filter(k => /^20\d\d-\d\d-\d\d$/.test(k) && k <= today10() && !has.has(k) && src[k] && src[k].src !== 'f').slice(0, 5000).map(k => { const [y, m, j] = k.split('-').map(Number); return { id: `mida-${k}`, t: Math.min(now, new Date(y, m - 1, j, 8).getTime()), kg: src[k].kg, waist: src[k].waist }; });
+  const body = Store.sanitize(Object.assign({}, S, { body: S.body.filter(b => !add.some(a => a.id === b.id)).concat(add) }), defaults).body, n = body.length - S.body.length;
+  if (n <= 0) { toast('Aucune nouvelle pesée dans ce fichier Mida'); return; }
+  confirmSheet('Ajouter les mesures de Mida ?', `${n} jour${n > 1 ? 's' : ''} de poids ou de tour de taille. Tes séances et tes mesures actuelles restent en place.`, 'Ajouter', () => {
+    const before = S.body; S.body = body; save(true); while (stack.length) closeSheet(); render(true);
+    toast('Mesures de Mida ajoutées', { undo: () => { S.body = before; save(true); render(true); } });
+  });
 }
 async function decryptBackup(o, pw) {
   const iter = Math.round(Number(o.iter));
