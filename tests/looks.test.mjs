@@ -37,6 +37,32 @@ test('exercice perso : initiales à la place du dessin', async () => {
   assert.deepEqual(errors, []); await ctx.close();
 });
 
+test('exercice perso : changer le muscle corrige aussi l\'historique, avec annulation', async () => {
+  const h = history(); h.workouts.forEach(w => w.exercises.push({ exId: 'c-1', note: '', sets: [{ w: 50, r: 10, done: true }, { w: 50, r: 9, done: true }] }));
+  const { page, ctx, errors } = await open(browser, srv.url, { state: { ...h, custom: [{ id: 'c-1', name: 'Tirage maison', muscle: 'pecs', equip: 'Machine' }], programs: [{ id: 'p', name: 'P', color: '#FF6A3D', items: [{ exId: 'c-1', sets: 2 }] }] } });
+  const sets = () => page.evaluate(() => { const m = muscleSets(S.workouts); return [m.pecs, m.dos]; }), a = await sets(), best = await page.evaluate(() => bestFor('c-1').max);
+  const edit = async () => { await page.click('.tab[data-tab="exercices"]'); await page.click('#ex-list [data-id="c-1"]'); assert.ok((await page.locator('.ex-meta [data-a="ex-edit"]').boundingBox()).height >= 43.5); await page.click('.ex-meta [data-a="ex-edit"]'); await page.waitForSelector('#nx-name'); await page.waitForTimeout(400); };
+  await edit(); assert.equal(await page.inputValue('#nx-name'), 'Tirage maison'); assert.equal(await page.getAttribute('[data-a="nx-muscle"].on', 'data-m'), 'pecs'); assert.equal(await page.getAttribute('[data-a="nx-eq"].on', 'data-v'), 'Machine');
+  await page.click('[data-a="nx-muscle"][data-m="dos"]'); await page.fill('#nx-name', 'Tirage dos'); await page.click('[data-a="nx-save"]');
+  assert.deepEqual(await sets(), [a[0] - 12, a[1] + 12]); assert.equal(await page.evaluate(() => bestFor('c-1').max), best);
+  await page.waitForFunction(() => /Dos · Machine/.test(document.querySelector('#sheets, body').textContent));
+  await page.click('.toast button'); assert.deepEqual(await sets(), a); assert.equal(await page.evaluate(() => S.custom[0].name), 'Tirage maison'); await page.waitForTimeout(400);
+  await edit(); await page.click('[data-a="nx-muscle"][data-m="dos"]'); await page.click('[data-a="nx-save"]'); await page.waitForTimeout(600);
+  await page.reload(); await page.waitForSelector('body.ready'); assert.deepEqual(await sets(), [a[0] - 12, a[1] + 12]);
+  assert.deepEqual(await page.evaluate(() => [S.custom.length, S.programs[0].items[0].exId, S.workouts.length]), [1, 'c-1', 6]);
+  await page.click('.tab[data-tab="exercices"]'); await page.click('#ex-list [data-id="squat"]'); await page.waitForSelector('[data-a="ex-prefs"]'); assert.equal(await page.locator('[data-a="ex-edit"]').count(), 0);
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('exercice perso : le muscle doit être choisi à la création', async () => {
+  const { page, ctx, errors } = await open(browser, srv.url, { state: history() });
+  await page.click('.tab[data-tab="exercices"]'); await page.click('[data-a="new-ex"]'); await page.fill('#nx-name', 'Rowing maison');
+  assert.equal(await page.locator('[data-a="nx-muscle"].on').count(), 0);
+  await page.click('[data-a="nx-save"]'); assert.equal(await page.evaluate(() => S.custom.length), 0);
+  await page.click('[data-a="nx-muscle"][data-m="dos"]'); await page.click('[data-a="nx-save"]'); assert.equal(await page.evaluate(() => S.custom[0].muscle), 'dos');
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
 test('rangs : éteints par défaut, points sans le poids, montée annoncée en fin de séance', async () => {
   const day = 864e5, mon = new Date(); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7 - 21);
   // deux semaines complètes à 3 jours : 6 × 10 + 2 × 15 = 90 points

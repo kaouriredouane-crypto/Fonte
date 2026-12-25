@@ -200,6 +200,7 @@ const actions = {
   'plates': el => { const id = el.dataset.id; closeAll(); platesSheet(id); },
   'coach-why': el => { const e = findEx(el.dataset.ex); const c = e && coachFor(e.exId); if (c) coachSheet(e, c); },
   'new-ex': () => newExerciseSheet(null),
+  'ex-edit': el => { const ex = S.custom.find(e => e.id === el.dataset.id); if (!ex) return; closeAll(); newExerciseSheet(() => { render(); openExercise(ex.id); }, '', ex); },
   'del-ex': el => {
     const ex = S.custom.find(e => e.id === el.dataset.id); if (!ex) return;
     const progBefore = JSON.parse(JSON.stringify(S.programs));

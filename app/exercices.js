@@ -44,11 +44,12 @@ function openExercise(id) {
   const V = window.FonteVision; const nPh = V ? V.countFor(id) : 0;
   openSheet(`
     ${Illus.has(id) ? `<div class="ex-hero">${drawing(ex, true)}</div>` : ''}
-    <p class="muted" style="margin:0 0 14px">${esc((MUSCLE[ex.muscle] || {}).name || '')}${ex.equip ? ' · ' + esc(ex.equip) : ''}</p>
+    <div class="ex-meta"><p class="muted">${esc((MUSCLE[ex.muscle] || {}).name || '')}${ex.equip ? ' · ' + esc(ex.equip) : ''}</p>${ex.custom ? `<button class="chip" data-a="ex-edit" data-id="${esc(id)}">Modifier</button>` : ''}</div>
     ${prefsCard(id)}
     ${hist.length ? `<div class="prs" style="margin-bottom:18px"><div class="pr-card"><div class="l">Charge max</div><div class="v">${fw(best.max)}<small>${uL()}</small></div></div><div class="pr-card"><div class="l">1RM estimé</div><div class="v">${fw(best.e1rm)}<small>${uL()}</small></div></div></div>` : ''}
     ${body}
     <div class="menu" style="margin-top:8px">
+      ${ex.custom ? `<button data-a="ex-edit" data-id="${esc(id)}">${ICON.edit} Modifier l'exercice</button>` : ''}
       <button data-a="ex-prefs" data-id="${esc(id)}">${ICON.gear} Réglages de l'exercice</button>
       ${['Barre', 'Machine'].includes(ex.equip) ? `<button data-a="plates" data-id="${esc(id)}">${ICON.plates} Calculer les disques</button>` : ''}
       ${hist.length ? `<button data-a="see-progress" data-id="${esc(id)}">${ICON.flag} Voir la courbe de progression</button>` : ''}
@@ -57,27 +58,38 @@ function openExercise(id) {
       ${ex.custom ? `<button class="danger" data-a="del-ex" data-id="${esc(id)}">${ICON.trash} Supprimer cet exercice</button>` : ''}
     </div>`, { title: esc(ex.name), full: true });
 }
-function newExerciseSheet(onDone, presetName) {
-  let muscle = 'pecs';
+/** Création, ou modification si `edit` (exercice perso). Les séances ne gardent que l'identifiant : changer le muscle vaut donc aussi pour tout l'historique. */
+function newExerciseSheet(onDone, presetName, edit = null) {
+  let muscle = edit ? edit.muscle : ''; // rien de coché d'avance : un oubli rangerait l'exercice dans le mauvais muscle
+  const eq0 = edit ? edit.equip : 'Barre', nW = edit ? exFrequency()[edit.id] || 0 : 0;
   const s = openSheet(`
-    <div class="field"><label for="nx-name">Nom</label><input id="nx-name" maxlength="60" placeholder="Ex. Développé Larsen" value="${esc(presetName || '')}"></div>
-    <div class="field"><label>Muscle principal</label>${chipsHtml('pecs', 'nx-muscle', false)}</div>
-    <div class="field"><label>Matériel</label><div class="seg" id="nx-eq">${['Barre', 'Haltères', 'Machine', 'Poulie', 'Poids du corps'].map((e, i) => `<button class="${i === 0 ? 'on' : ''}" data-a="nx-eq" data-v="${e}" style="font-size:12.5px">${e === 'Poids du corps' ? 'Corps' : e}</button>`).join('')}</div></div>`,
-    { title: 'Nouvel exercice', foot: `<button class="btn btn-primary btn-block" data-a="nx-save">Créer l'exercice</button>` });
+    <div class="field"><label for="nx-name">Nom</label><input id="nx-name" maxlength="60" placeholder="Ex. Développé Larsen" value="${esc(edit ? edit.name : presetName || '')}"></div>
+    <div class="field"><label>Muscle principal</label>${chipsHtml(muscle, 'nx-muscle', false)}</div>
+    <div class="field"><label>Matériel</label><div class="seg" id="nx-eq">${['Barre', 'Haltères', 'Machine', 'Poulie', 'Poids du corps'].map(e => `<button class="${e === eq0 ? 'on' : ''}" data-a="nx-eq" data-v="${e}" style="font-size:12.5px">${e === 'Poids du corps' ? 'Corps' : e}</button>`).join('')}</div></div>${nW ? `<p class="muted">${nW > 1 ? `Les ${nW} séances déjà enregistrées suivront` : 'La séance déjà enregistrée suivra'} : bilan, silhouette et tableau de bord sont recalculés. Charges et records ne changent pas.</p>` : ''}`,
+    { title: edit ? 'Modifier l\'exercice' : 'Nouvel exercice', foot: `<button class="btn btn-primary btn-block" data-a="nx-save">${edit ? 'Enregistrer' : 'Créer l\'exercice'}</button>` });
   s.onAction = (a, el) => {
     if (a === 'nx-muscle') { muscle = el.dataset.m; $$('[data-a="nx-muscle"]', s.el).forEach(b => b.classList.toggle('on', b === el)); haptic('light'); return true; }
     if (a === 'nx-eq') { $$('[data-a="nx-eq"]', s.el).forEach(b => b.classList.toggle('on', b === el)); haptic('light'); return true; }
     if (a === 'nx-save') {
       const name = $('#nx-name', s.el).value.trim().slice(0, 60);
       if (!name) { $('#nx-name', s.el).focus(); toast('Donne un nom à l\'exercice'); return true; }
+      if (!muscle) { toast('Choisis le muscle principal'); return true; }
       const eq = ($('[data-a="nx-eq"].on', s.el) || {}).dataset;
+      if (edit) {
+        const put = v => { const x = S.custom.find(e => e.id === edit.id); if (x) Object.assign(x, v); invalidate(); save(); };
+        const before = { name: edit.name, muscle: edit.muscle, equip: edit.equip };
+        put({ name, muscle, equip: eq ? eq.v : edit.equip }); closeSheet(s); haptic('success');
+        toast(before.muscle === muscle ? 'Exercice modifié' : `Rangé dans ${MUSCLE[muscle].name}`, { undo: () => { put(before); closeAll(); render(); } });
+        if (onDone) onDone(edit); else render();
+        return true;
+      }
       const ex = { id: 'c-' + uid(), name, muscle, equip: eq ? eq.v : '', custom: true, archived: false };
       S.custom.push(ex); invalidate(); save(); closeSheet(s); toast('Exercice créé'); haptic('success');
       if (onDone) onDone(ex); else render();
       return true;
     }
   };
-  setTimeout(() => { const i = $('#nx-name', s.el); if (i && !presetName) i.focus(); }, 350);
+  setTimeout(() => { const i = $('#nx-name', s.el); if (i && !presetName && !edit) i.focus(); }, 350);
 }
 
 /* ---------------- Sélecteur d'exercices ---------------- */
