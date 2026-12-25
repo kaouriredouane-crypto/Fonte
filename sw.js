@@ -2,21 +2,22 @@
    L'app est servie depuis un cache complet : tous ses fichiers viennent de la même version.
    Une nouvelle version est téléchargée à part, chaque fichier est vérifié, puis elle attend l'accord de l'utilisateur. */
 // --- bloc écrit par « npm run release », ne pas modifier à la main ---
-const VERSION = 'fonte-1.14.0-b39a9e0f';
+const VERSION = 'fonte-1.14.1-219eaac1';
 const FILES = {
-  'index.html': '4da5fec8efe51b7b',
-  'app.css': '94dc2607d9ea8b63',
-  'app/accueil.js': '4d9c741cb36c2063',
+  'index.html': '95c8cf23321861fe',
+  'app.css': '7fe0c0238ae681ab',
+  'app/accueil.js': '643957b1a4130da4',
   'app/actions.js': 'bdccc73eff19594c',
   'app/base.js': 'b7a9fd55eda78afc',
   'app/bilan.js': '252841d835703ce3',
+  'app/ecran.js': 'edac06f6c417a4ff',
   'app/exercices.js': '8cd10e88eaebb741',
-  'app/feuilles.js': '6c4397116bd9e6a7',
+  'app/feuilles.js': 'aeefd31fbc7fa742',
   'app/fin.js': '6b44fc075845d1df',
   'app/historique.js': 'a2a8f90ec096fb5a',
   'app/partage.js': '9cad926bcbb0f766',
   'app/progres.js': '9c4d4dba4e367684',
-  'app/reglages.js': '6476f3944b4a07b6',
+  'app/reglages.js': '01a8e9849e15c701',
   'app/salle.js': '4289e1ae23dcdbb4',
   'app/seance.js': '0b836e243f458e64',
   'body.js': '3a0661f160de3284',

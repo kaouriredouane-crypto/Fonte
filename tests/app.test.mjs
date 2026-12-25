@@ -85,3 +85,35 @@ test('le diagnostic affiche la version et garde les erreurs', async () => {
   await page.waitForFunction(() => document.querySelector('#dg').textContent.includes('Aucune erreur'));
   await ctx.close();
 });
+
+/* iOS 26 : la hauteur reste celle laissée par le clavier. On l'imite en réduisant la fenêtre sans champ actif. */
+const installed = `Object.defineProperty(navigator, 'standalone', { get: () => true });`;
+const bottomOf = (page, q) => page.evaluate(q => Math.round(document.querySelector(q).getBoundingClientRect().bottom), q);
+
+test('hauteur d\'écran bloquée après le clavier : la barre du bas revient à sa place', async () => {
+  const { page, ctx, errors } = await open(browser, srv.url, { state: history(), init: installed }), { width, height: H } = page.viewportSize();
+  assert.equal(await bottomOf(page, '#tabbar'), H); await page.evaluate(() => scrollTo(0, 120)); await page.waitForTimeout(300);
+  await page.setViewportSize({ width, height: H - 250 }); await page.waitForFunction(h => Math.round(document.querySelector('#tabbar').getBoundingClientRect().bottom) === h, H);
+  assert.equal(await page.evaluate(() => scrollY), 120, 'la page ne bouge pas');
+  await page.evaluate(() => openSheet('x', { title: 'Essai', full: true })); await page.waitForTimeout(700); assert.equal(await bottomOf(page, '.sheet'), H);
+  await page.evaluate(() => closeSheet()); await page.setViewportSize({ width, height: H }); await page.waitForTimeout(100); assert.equal(await bottomOf(page, '#tabbar'), H, 'retour immédiat');
+  assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('hauteur d\'écran : rien ne bouge pendant la saisie, ni dans le navigateur', async () => {
+  for (const init of [installed, undefined]) {
+    const { page, ctx, errors } = await open(browser, srv.url, { state: history(), init }), { width, height: H } = page.viewportSize();
+    await page.click('.tab[data-tab="exercices"]'); if (init) await page.focus('[data-f="ex-search"]');
+    await page.setViewportSize({ width, height: H - 250 }); await page.waitForTimeout(1800);
+    assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--vfix')), '');
+    if (init) { assert.equal(await page.evaluate(() => document.activeElement.dataset.f), 'ex-search'); await page.evaluate(() => document.activeElement.blur()); await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--vfix') === '250px'); }
+    assert.deepEqual(errors, []); await ctx.close();
+  }
+});
+
+test('fermer une fenêtre pendant la saisie ferme le clavier', async () => {
+  const { page, ctx, errors } = await open(browser, srv.url, { state: history(), init: installed });
+  await page.click('.tab[data-tab="exercices"]'); await page.click('[data-a="new-ex"]'); await page.focus('#nx-name');
+  await page.evaluate(() => { window.outs = 0; document.addEventListener('focusout', e => { if (e.target.id === 'nx-name') window.outs++; }); closeSheet(); });
+  assert.equal(await page.evaluate(() => window.outs), 1); assert.deepEqual(errors, []); await ctx.close();
+});

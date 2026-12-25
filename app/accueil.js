@@ -16,6 +16,7 @@ function setTab(tab) {
 function render(animate) {
   const v = $('#view');
   const map = { seance: S.active ? viewActive : viewHome, bilan: viewDashboard, historique: viewHistory, progression: viewProgress, exercices: viewExercises };
+  if (animate) Ecran.release(v);
   v.innerHTML = (map[S.ui.tab] || viewHome)();
   v.classList.toggle('with-rest', !!(S.active && S.active.rest));
   document.body.classList.toggle('focus-view', !!(S.active && S.active.exercises.length && S.ui.tab === 'seance' && S.ui.sessView === 'focus'));
