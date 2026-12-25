@@ -6,7 +6,7 @@ window.FONTE_MACHINES = {
   kinds: [
     {"name": "Machine à abdos", "exIds": ["crunch-machine"]},
     {"name": "Banc à lombaires", "exIds": ["lombaires"]},
-    {"name": "Poulie vis-à-vis", "exIds": ["ecarte-poulie", "elev-lat-poulie", "face-pull", "pull-over", "curl-poulie", "ext-poulie", "ext-poulie-barre", "crunch-poulie", "kickback-fessier"]},
+    {"name": "Poulie vis-à-vis", "exIds": ["ecarte-poulie", "elev-lat-poulie", "face-pull", "pull-over", "curl-poulie", "ext-poulie", "ext-poulie-barre", "crunch-poulie", "bucheron-poulie", "kickback-fessier"]},
     {"name": "Machine à mollets", "exIds": ["mollets-debout", "mollets-assis"]},
     {"skip": "cardio"},
     {"name": "Développé assis", "exIds": ["dc-machine"]},

@@ -14,7 +14,7 @@ test('chaque exercice de base a son dessin, sans valeur invalide, animé ou non'
     const same = [...a.matchAll(/values="([^"]+)"/g)].every(m => new Set(m[1].split(';').map(d => d.replace(/[-\d.]+/g, '#'))).size === 1);
     return { id: e.id, ok: !!b && a.includes('<animate') && !b.includes('<animate') && !/NaN|undefined|Infinity/.test(a + b) && same };
   }));
-  assert.deepEqual(r.filter(x => !x.ok).map(x => x.id), []); assert.ok(r.length >= 73);
+  assert.deepEqual(r.filter(x => !x.ok).map(x => x.id), []); assert.ok(r.length >= 82);
   assert.deepEqual(await page.evaluate(() => FonteIllus.ids.filter(i => !FONTE_DATA.EXERCISES.some(e => e.id === i))), []);
   // le navigateur fait vraiment bouger le tracé : la tête descend et remonte
   await page.click('.tab[data-tab="exercices"]'); await page.click('#ex-list [data-id="squat"]'); await page.waitForSelector('.ex-hero svg');
@@ -26,6 +26,16 @@ test('animations réduites : dessin fixe', async () => {
   const { page, ctx } = await open(browser, srv.url);
   assert.equal(await page.evaluate(() => FonteIllus.svg('squat', 'jambes', '#ff0000', true).includes('<animate')), false);
   await ctx.close();
+});
+
+test('obliques et ballon : trouvés par leurs mots courants', async () => {
+  const { page, ctx, errors } = await open(browser, srv.url, { state: history() }); await page.click('.tab[data-tab="exercices"]');
+  const find = async q => { await page.fill('[data-f="ex-search"]', q); return page.$$eval('#ex-list [data-id]', l => l.map(e => e.dataset.id)); };
+  const ob = await find('obliques'); assert.equal(ob.length, 8); assert.ok(ob.includes('russian-twist') && ob.includes('bucheron-poulie')); assert.match(await page.textContent('#ex-list [data-id="crunch-velo"]'), /obliques/);
+  for (const q of ['ballon', 'swiss ball', 'boule de gym', 'abdos ballon']) assert.equal((await find(q)).length, 3, q);
+  assert.deepEqual(await find('oblique ballon'), ['crunch-oblique-ballon']); assert.ok((await find('dos')).every(i => !/crunch|ballon/.test(i))); assert.ok((await find('developpe couche')).includes('dc-barre')); assert.equal((await find('xqzw')).length, 0);
+  await find('ballon'); await page.click('#ex-list [data-id="crunch-ballon"]'); await page.waitForSelector('.ex-hero .il-ball');
+  assert.deepEqual(errors, []); await ctx.close();
 });
 
 test('exercice perso : initiales à la place du dessin', async () => {

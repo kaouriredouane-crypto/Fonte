@@ -2,16 +2,16 @@
    L'app est servie depuis un cache complet : tous ses fichiers viennent de la même version.
    Une nouvelle version est téléchargée à part, chaque fichier est vérifié, puis elle attend l'accord de l'utilisateur. */
 // --- bloc écrit par « npm run release », ne pas modifier à la main ---
-const VERSION = 'fonte-1.14.1-219eaac1';
+const VERSION = 'fonte-1.15.0-9058b426';
 const FILES = {
-  'index.html': '95c8cf23321861fe',
-  'app.css': '7fe0c0238ae681ab',
+  'index.html': 'b8fb6b4846b8981f',
+  'app.css': '141216f2495498b8',
   'app/accueil.js': '643957b1a4130da4',
   'app/actions.js': 'bdccc73eff19594c',
   'app/base.js': 'b7a9fd55eda78afc',
   'app/bilan.js': '252841d835703ce3',
   'app/ecran.js': 'edac06f6c417a4ff',
-  'app/exercices.js': '8cd10e88eaebb741',
+  'app/exercices.js': 'd7ee8f65e84bb5fd',
   'app/feuilles.js': 'aeefd31fbc7fa742',
   'app/fin.js': '6b44fc075845d1df',
   'app/historique.js': 'a2a8f90ec096fb5a',
@@ -22,14 +22,14 @@ const FILES = {
   'app/seance.js': '0b836e243f458e64',
   'body.js': '3a0661f160de3284',
   'charts.js': '0e9fc2aa336761fb',
-  'data.js': '05f2d4266abe649a',
+  'data.js': '51cf9cf8d6f6da66',
   'diag.js': 'a57aa3f2efe0aeb6',
   'fx.js': 'db44d1083fa890ac',
   'gym.js': '685f0595a09964a3',
   'icons/apple-touch-icon.png': '03b4d6749304fb34',
   'icons/icon-192.png': 'd871403a1188eb0e',
-  'illus.js': '412850bf522aca63',
-  'machines.js': 'f31b0d0b8e72775f',
+  'illus.js': '752ebb8fc64818ee',
+  'machines.js': '46aaad274cb72639',
   'manifest.webmanifest': 'aab34b761bbdf8cd',
   'ruler.js': '73ad3b7c56cd454c',
   'store.js': '18f0564117c77f60',

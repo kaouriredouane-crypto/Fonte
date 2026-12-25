@@ -86,6 +86,15 @@ window.FonteIllus = (function () {
     'releve-jambes': { h: [50, 58], t: 90, f: [50, 94], hd: [51, 9], to: { f: [84, 56] }, p: [['bar', 38, 8, 64, 8]] },
     'crunch-machine': x(sit, { t: 98, hr: [8, -2], to: { t: 52 }, grip: 1, p: [...SEAT, ['pad', 32, 46, 34, 70]] }),
     'roue': { h: [36, 68], t: 30, f: [20, 87], hd: [66, 78], to: { h: [44, 76], t: 8, hd: [88, 84] }, wheel: 1 },
+    'crunch-oblique': { h: [54, 85], t: 180, f: [80, 88], hr: [-3, -7], h2: [40, 74], to: { t: 146, hr: [2, -9], h2: [64, 66] } },
+    'crunch-velo': { h: [50, 85], t: 172, f: [84, 74], f2: [66, 66], k2: -1, hr: [-3, -7], to: { t: 146, hr: [2, -9], f: [66, 66], f2: [84, 74] } },
+    'genoux-obliques': { h: [50, 58], t: 90, f: [50, 94], hd: [51, 9], to: { t: 100, f: [66, 70] }, p: [['bar', 38, 8, 64, 8]] },
+    'inclinaison-laterale': x(fst, { hd: [14, 50], lean: -4, to: { lean: 26 }, db: 1 }),
+    'bucheron-poulie': x(stand, { hd: [68, 14], to: { t: 72, hd: [66, 62] }, rope: 1, cable: [84, -4], p: [col(88)] }),
+    'rotation-machine': x(fsit, { hd: [13, 44], tw: 1, to: { tw: .3, hd: [5, 44] }, grip: 1, p: [['pad', 38, 74, 62, 74], ['leg', 50, 76, 50, 90]] }),
+    'crunch-ballon': { h: [54, 63], t: 186, f: [76, 89], hr: [-3, -7], to: { t: 146, hr: [2, -9] }, p: [['ball', 44, 78, 11.5]] },
+    'crunch-oblique-ballon': { h: [54, 63], t: 186, f: [76, 89], hr: [-3, -7], h2: [40, 50], to: { t: 146, hr: [2, -9], h2: [64, 46] }, p: [['ball', 44, 78, 11.5]] },
+    'rentres-ballon': { h: [52, 65], t: 176, f: [86, 68], hd: [27, 88], e: -1, roller: 10, to: { h: [50, 57], t: 196, f: [64, 68] } },
     'russian-twist': { h: [44, 83], t: 122, f: [76, 80], hd: [50, 60], to: { hd: [44, 76] }, db: 1 },
   };
 
@@ -104,13 +113,13 @@ window.FonteIllus = (function () {
     const front = d.v === 'f', tl = o.tl || 26, a = rad(o.t || 90), h = o.h;
     const s = [h[0] + (front ? 0 : tl * Math.cos(a)), h[1] - (front ? tl : tl * Math.sin(a))];
     const J = { h, s, a, front, head: [s[0] + (d.hb || 9.5) * (front ? 0 : Math.cos(a)), s[1] - (d.hb || 9.5) * (front ? 1 : Math.sin(a))] };
-    const S = front ? [8, s[1] + 1] : s, H = front ? [4.5, h[1]] : h;
+    const S = front ? [8 * (o.tw == null ? 1 : o.tw), s[1] + 1] : s, H = front ? [4.5, h[1]] : h;
     const hand = o.ha ? arc(o.ha) : o.hr ? [S[0] + o.hr[0], S[1] + o.hr[1]] : o.hd;
     [J.el, J.hd] = joint(S, hand, UA, FA, (front ? -1 : 1) * (d.e || 1));
     [J.kn, J.ft] = joint(H, o.fa ? arc(o.fa) : o.f, d.th || TH, SH, -(d.k || 1));
     if (o.f2) [J.kn2, J.ft2] = joint(H, o.f2, TH, SH, d.k2 || -1);
     if (o.h2) [J.el2, J.hd2] = joint(S, o.h2, UA, FA, 1);
-    J.S = S; J.H = H; J.toe = o.toe || (o.fa ? null : [J.ft[0] + 6, J.ft[1] + .8]);
+    J.lean = rad(o.lean || 0); J.tw = o.tw == null ? 1 : o.tw; J.S = S; J.H = H; J.toe = o.toe || (o.fa ? null : [J.ft[0] + 6, J.ft[1] + .8]);
     if (o.fa) { const g = Math.atan2(J.ft[1] - J.kn[1], J.ft[0] - J.kn[0]) - Math.PI / 2; J.toe = [J.ft[0] + 6 * Math.cos(g), J.ft[1] + 6 * Math.sin(g)]; }
     if (d.press && !o.toe) J.toe = [J.ft[0] - 3.5, J.ft[1] - 5.5];
     return J;
@@ -125,6 +134,10 @@ window.FonteIllus = (function () {
     const L = [], f = d.v === 'f', add = (c, fn) => L.push([c, fn]);
     const both = fn => f ? J => fn(J, p => [50 + p[0], p[1]]) + fn(J, p => [50 - p[0], p[1]]) : J => fn(J, p => p);
     const mid = p => f ? [50 + p[0], p[1]] : p;
+    // haut du corps penché sur le côté, de face : rotation autour du bassin
+    const tilt = (J, p) => { if (!d.lean) return p; const c = Math.cos(J.lean), s = Math.sin(J.lean), X = p[0] - 50, Y = p[1] - J.h[1]; return [50 + X * c - Y * s, J.h[1] + X * s + Y * c]; };
+    const arms = fn => f ? J => fn(J, p => tilt(J, [50 + p[0], p[1]])) + fn(J, p => tilt(J, [50 - p[0], p[1]])) : J => fn(J, p => p);
+    if (d.roller) add('il-ball', J => dot([J.ft[0], J.ft[1] + d.roller + 1], d.roller));
     if (d.cable) add('il-c', both((J, m) => P(m(f ? d.cable : d.cable), m(J.hd))));
     if (d.cable2) add('il-c', J => P(d.cable2, J.ft2));
     (d.p || []).filter(q => q[0] === 'link').forEach(q => add('il-k', J => P([q[1], q[2]], J.hd)));
@@ -133,8 +146,8 @@ window.FonteIllus = (function () {
     if (d.f2) add(d.cable2 ? 'il-l' : 'il-b', J => P(J.H, J.kn2, J.ft2, [J.ft2[0] + 5, J.ft2[1] + (d.cable2 ? 3 : 2)]));
     if (d.sled) add('il-p', J => { const o = [-5 * Math.sin(J.a), -5 * Math.cos(J.a)]; return P([J.h[0] + o[0], J.h[1] + o[1]], [J.s[0] + o[0], J.s[1] + o[1]]); });
     add('il-l', both((J, m) => P(m(J.H), m(J.kn), m(J.ft), f ? [m(J.ft)[0] + (m([1, 0])[0] > 50 ? 4 : -4), J.ft[1] + 1] : J.toe)));
-    add('il-t', f ? J => `M${50 - 7} ${r1(J.s[1] + 2)}L57 ${r1(J.s[1] + 2)}L54 ${r1(J.h[1])}L46 ${r1(J.h[1])}Z` : J => P(J.h, J.s));
-    add('il-h', J => dot(mid(J.head), 5.6));
+    add('il-t', f ? J => P(tilt(J, [50 - 7 * J.tw, J.s[1] + 2]), tilt(J, [50 + 7 * J.tw, J.s[1] + 2]), [54, J.h[1]], [46, J.h[1]]) + 'Z' : J => P(J.h, J.s));
+    add('il-h', J => dot(tilt(J, mid(J.head)), 5.6));
     // muscle principal
     const seg = { biceps: ['S', 'el', -2], triceps: ['S', 'el', 2] }[muscle], leg = d.cable2 ? 'kn2' : 'kn';
     const hot = seg ? both((J, m) => along(m(J.S), m(J.el), .15, .85, off(m(J.S), m(J.el), f ? 0 : seg[2])))
@@ -142,16 +155,16 @@ window.FonteIllus = (function () {
       : muscle === 'mollets' ? both((J, m) => along(m(J.kn), m(J.ft), .12, .6, off(m(J.kn), m(J.ft), f ? 0 : 1.6)))
       : muscle === 'fessiers' ? both((J, m) => { const o = f ? [0, 0] : off(J.h, J[leg], 2.4), p = m(J.H); return dot([p[0] + o[0], p[1] + o[1]], 3.4); })
       : muscle === 'epaules' ? both((J, m) => dot(m(J.S), 3.6))
-      : f ? J => { const top = J.s[1], H = J.h[1] - top; return muscle === 'pecs' ? P([46.5, top + 6], [49, top + 6.5]) + P([51, top + 6.5], [53.5, top + 6]) : muscle === 'dos' ? P([45.5, top + 6], [48, top + H * .6]) + P([54.5, top + 6], [52, top + H * .6]) : P([50, top + H * .45], [50, top + H * .9]); }
+      : f ? J => { const top = J.s[1], H = J.h[1] - top; return muscle === 'pecs' ? P([46.5, top + 6], [49, top + 6.5]) + P([51, top + 6.5], [53.5, top + 6]) : muscle === 'dos' ? P([45.5, top + 6], [48, top + H * .6]) + P([54.5, top + 6], [52, top + H * .6]) : P(tilt(J, [50, top + H * .45]), tilt(J, [50, top + H * .9])); }
       : J => { const o = off(J.h, J.s, muscle === 'dos' ? -2.2 : 2.2), [a, b] = { pecs: [.62, .9], dos: [.3, .92], abdos: [.15, .55] }[muscle] || [.3, .7]; return along(J.h, J.s, a, b, o); };
     if (d.v !== 'f' || !seg) add('il-m', hot);
-    add('il-a', both((J, m) => P(m(J.S), m(J.el), m(J.hd))));
+    add('il-a', arms((J, m) => P(m(J.S), m(J.el), m(J.hd))));
     if (seg || muscle === 'epaules') add('il-m', hot);
     // matériel tenu
     if (d.bar) { add('il-w', J => dot(J.hd, 9.5 * d.bar)); add('il-g', J => dot(J.hd, 1.8)); }
     if (d.shbar) add('il-g', J => dot([J.s[0] + d.shbar[0], J.s[1] + d.shbar[1]], 1.8));
     if (d.hipbar) { add('il-w', J => dot([J.h[0], J.h[1] - 5], 9.5)); add('il-g', J => dot([J.h[0], J.h[1] - 5], 1.8)); }
-    if (d.db) add('il-d', both((J, m) => { const p = m(J.hd); return d.db === 2 ? P([p[0], p[1] - 4], [p[0], p[1] + 4]) : P([p[0] - 4, p[1]], [p[0] + 4, p[1]]); }));
+    if (d.db) add('il-d', arms((J, m) => { const p = m(J.hd); return d.db === 2 ? P([p[0], p[1] - 4], [p[0], p[1] + 4]) : P([p[0] - 4, p[1]], [p[0] + 4, p[1]]); }));
     if (d.fbar) add('il-g2', J => P([50 - J.hd[0] - 7, J.hd[1]], [50 + J.hd[0] + 7, J.hd[1]]));
     if (d.grip) add('il-g2', both((J, m) => { const p = m(J.hd); return P([p[0], p[1] - 3.5], [p[0], p[1] + 3.5]); }));
     if (d.rope) add('il-g2', J => P(J.hd, [J.hd[0] + 1, J.hd[1] + 4]));
@@ -173,7 +186,7 @@ window.FonteIllus = (function () {
     if (!has(id)) return '';
     const go = anim && !still(), key = `${id}|${muscle}|${color}|${go}`; if (cache[key]) return cache[key];
     const d = E[id], one = pose(d, d.ha ? .6 : .12), fr = go ? [...Array(STEPS + 1)].map((_, i) => pose(d, (1 - Math.cos(Math.PI * i / STEPS)) / 2)) : null;
-    const fixed = [['il-f', 'M4 91.5H96']].concat((d.p || []).filter(q => q[0] !== 'link').map(q => [{ pad: 'il-p', leg: 'il-k', bar: 'il-g2' }[q[0]], `M${q[1]} ${q[2]}L${q[3]} ${q[4]}`]));
+    const fixed = [['il-f', 'M4 91.5H96']].concat((d.p || []).filter(q => q[0] !== 'link').map(q => q[0] === 'ball' ? ['il-ball', dot([q[1], q[2]], q[3])] : [{ pad: 'il-p', leg: 'il-k', bar: 'il-g2' }[q[0]], `M${q[1]} ${q[2]}L${q[3]} ${q[4]}`]));
     const mv = layers(d, muscle).map(([c, fn]) => {
       const p = `<path class="${c}" d="${fn(one)}"`; if (!go) return p + '/>';
       const v = fr.map(fn), loop = v.concat([v[STEPS]], v.slice(0, STEPS).reverse(), [v[0]]);
