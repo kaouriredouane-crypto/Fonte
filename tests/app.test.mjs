@@ -96,7 +96,10 @@ test('hauteur d\'écran bloquée après le clavier : la barre du bas revient à 
   await page.setViewportSize({ width, height: H - 250 }); await page.waitForFunction(h => Math.round(document.querySelector('#tabbar').getBoundingClientRect().bottom) === h, H);
   assert.equal(await page.evaluate(() => scrollY), 120, 'la page ne bouge pas');
   await page.evaluate(() => openSheet('x', { title: 'Essai', full: true })); await page.waitForTimeout(700); assert.equal(await bottomOf(page, '.sheet'), H);
-  await page.evaluate(() => closeSheet()); await page.setViewportSize({ width, height: H }); await page.waitForTimeout(100); assert.equal(await bottomOf(page, '#tabbar'), H, 'retour immédiat');
+  await page.evaluate(() => closeSheet()); await page.setViewportSize({ width, height: H }); 
+  // jamais sous l'écran, même si le décalage n'est pas encore retiré
+  await page.evaluate(h => document.documentElement.style.setProperty('--vtall', h + 'px'), H); assert.equal(await bottomOf(page, '#tabbar'), H);
+  await page.waitForTimeout(500); assert.equal(await bottomOf(page, '#tabbar'), H);
   assert.deepEqual(errors, []); await ctx.close();
 });
 
@@ -105,8 +108,8 @@ test('hauteur d\'écran : rien ne bouge pendant la saisie, ni dans le navigateur
     const { page, ctx, errors } = await open(browser, srv.url, { state: history(), init }), { width, height: H } = page.viewportSize();
     await page.click('.tab[data-tab="exercices"]'); if (init) await page.focus('[data-f="ex-search"]');
     await page.setViewportSize({ width, height: H - 250 }); await page.waitForTimeout(1800);
-    assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--vfix')), '');
-    if (init) { assert.equal(await page.evaluate(() => document.activeElement.dataset.f), 'ex-search'); await page.evaluate(() => document.activeElement.blur()); await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--vfix') === '250px'); }
+    assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--vtall')), '');
+    if (init) { assert.equal(await page.evaluate(() => document.activeElement.dataset.f), 'ex-search'); await page.evaluate(() => document.activeElement.blur()); await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--vtall') === '664px'); }
     assert.deepEqual(errors, []); await ctx.close();
   }
 });
