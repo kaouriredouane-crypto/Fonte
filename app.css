@@ -1210,3 +1210,4 @@ body.focus-view:has(#restbar:not(.out):not([hidden])) .wo-summary { opacity: 0; 
 .rk-list b { flex: 1; }
 .rk-up { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px 0 16px; font-weight: 750; animation: pop .6s var(--spring) .5s both; }
 .rk-up svg { width: 44px; height: 50px; }
+.ex-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; } .ex-meta p { margin: 0; }

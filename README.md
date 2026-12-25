@@ -25,7 +25,7 @@ App web installable sur iPhone (PWA), gratuite, qui marche hors ligne. Les donn�
 - Saisie par photo : photo de la machine (reconnue à partir de tes propres photos précédentes) puis photo de la charge (lecture du chiffre). Tout se fait sur le téléphone.
 - Programmes (Push, Pull, Jambes fournis, modifiables), historique avec carte d'activité cliquable, courbes de progression (1RM estimé, charge max, volume) avec période, tendance et record, records.
 - Échange avec Mida, l'app d'alimentation : importer une sauvegarde Mida ajoute ses pesées et tours de taille, sans toucher aux séances. Mida lit de même une sauvegarde Fonte.
-- Bibliothèque de 69 exercices + exercices perso. Export / import de sauvegarde.
+- Bibliothèque de 73 exercices + exercices perso, dont le nom, le muscle et le matériel se corrigent après coup : l'historique et le bilan suivent. Export / import de sauvegarde.
 
 ## Installer sur l'iPhone
 1. Ouvrir l'adresse de l'app dans Safari.
