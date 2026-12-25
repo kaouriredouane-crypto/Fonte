@@ -12,7 +12,8 @@ window.FONTE_DATA = (function () {
     { id: 'abdos', name: 'Abdos', color: '#F5D547' },
   ];
 
-  // [id, nom, muscle, matériel]
+  // [id, nom, muscle, matériel, autres mots pour la recherche]
+  const OBL = 'obliques taille', BALL = 'swiss ball gros ballon boule de gym gymball fitball';
   const RAW = [
     ['dc-barre', 'Développé couché', 'pecs', 'Barre'],
     ['dc-halteres', 'Développé couché haltères', 'pecs', 'Haltères'],
@@ -94,10 +95,19 @@ window.FONTE_DATA = (function () {
     ['releve-jambes', 'Relevés de jambes suspendu', 'abdos', 'Poids du corps'],
     ['crunch-machine', 'Crunch machine', 'abdos', 'Machine'],
     ['roue', 'Roue abdominale', 'abdos', 'Poids du corps'],
-    ['russian-twist', 'Russian twist', 'abdos', 'Poids du corps'],
+    ['russian-twist', 'Russian twist', 'abdos', 'Poids du corps', OBL],
+    ['crunch-oblique', 'Crunch oblique', 'abdos', 'Poids du corps', OBL],
+    ['crunch-velo', 'Crunch vélo', 'abdos', 'Poids du corps', OBL],
+    ['genoux-obliques', 'Relevés de genoux obliques suspendu', 'abdos', 'Poids du corps', OBL],
+    ['inclinaison-laterale', 'Inclinaison latérale', 'abdos', 'Haltères', OBL + ' flexion buste side bend'],
+    ['bucheron-poulie', 'Bûcheron à la poulie', 'abdos', 'Poulie', OBL + ' rotation buste woodchopper'],
+    ['rotation-machine', 'Rotation du buste machine', 'abdos', 'Machine', OBL + ' torso twist'],
+    ['crunch-ballon', 'Crunch sur ballon', 'abdos', 'Poids du corps', BALL],
+    ['crunch-oblique-ballon', 'Crunch oblique sur ballon', 'abdos', 'Poids du corps', OBL + ' ' + BALL],
+    ['rentres-ballon', 'Rentrés de genoux sur ballon', 'abdos', 'Poids du corps', BALL],
   ];
 
-  const EXERCISES = RAW.map(([id, name, muscle, equip]) => ({ id, name, muscle, equip }));
+  const EXERCISES = RAW.map(([id, name, muscle, equip, kw = '']) => ({ id, name, muscle, equip, kw }));
 
   const PROGRAMS = [
     {

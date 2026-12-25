@@ -27,7 +27,7 @@ function openSheet(html, o = {}) {
 function closeSheet(target) {
   const k = target ? stack.indexOf(target) : stack.length - 1;
   if (k < 0) return;
-  const s = stack.splice(k, 1)[0];
+  const s = stack.splice(k, 1)[0]; Ecran.release(s.el);
   const sh = $('.sheet', s.el), sc = $('.scrim', s.el);
   sh.classList.add('out'); sc.classList.add('out');
   setTimeout(() => s.el.remove(), 320);

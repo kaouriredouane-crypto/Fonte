@@ -35,6 +35,7 @@ async function openDiag() {
     return [
       ['Version', Diag.version + (Diag.updateReady() ? ' (nouvelle version prête)' : '')],
       ['Ouverture', standalone ? 'app installée' : 'navigateur'],
+      ['Hauteur', Ecran.info()],
       ['Hors ligne', navigator.serviceWorker && navigator.serviceWorker.controller ? 'prêt' : 'pas encore prêt'],
       ['Stockage', `${kept ? 'protégé' : 'non protégé'}${est ? `, ${fmtN(est.usage / 1048576)} Mo utilisés` : ''}`],
       ['Séances enregistrées', String(S.workouts.length)],

@@ -4,8 +4,10 @@
 
 /* ---------------- Exercices ---------------- */
 function exListHtml(filter, muscle, mode, picked, gymOnly) {
-  const f = (filter || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const list = listEx().filter(e => (!gymOnly || inGym(e)) && (muscle === 'all' || e.muscle === muscle) && (!f || e.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(f)));
+  const flat = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), words = flat(filter || '').split(/\s+/).filter(Boolean);
+  // chaque mot doit être dans le nom, ou commencer un mot du muscle ou des synonymes (« obliques », « swiss ball »)
+  const hit = e => { const n = flat(e.name), k = ' ' + flat(`${(MUSCLE[e.muscle] || {}).name || ''} ${e.kw || ''}`); return words.every(w => n.includes(w) || k.includes(' ' + w)); };
+  const list = listEx().filter(e => (!gymOnly || inGym(e)) && (muscle === 'all' || e.muscle === muscle) && hit(e));
   const freq = exFrequency();
   let html = '';
   MUSCLES.forEach(m => {
@@ -16,7 +18,7 @@ function exListHtml(filter, muscle, mode, picked, gymOnly) {
       const on = picked && picked.includes(e.id);
       html += `<div class="ex-item ${on ? 'picked' : ''}" data-a="${mode === 'pick' ? 'pick-toggle' : mode === 'one' ? 'pick-one' : 'ex-open'}" data-id="${esc(e.id)}" role="button" tabindex="0">
         ${avatar(e)}
-        <div class="tx"><b>${esc(e.name)}</b><span>${esc(e.equip || '')}${freq[e.id] ? ` · ${freq[e.id]} séance${freq[e.id] > 1 ? 's' : ''}` : ''}${e.custom ? ' · perso' : ''}</span></div>
+        <div class="tx"><b>${esc(e.name)}</b><span>${esc(e.equip || '')}${/^obliques/.test(e.kw || '') ? ' · obliques' : ''}${freq[e.id] ? ` · ${freq[e.id]} séance${freq[e.id] > 1 ? 's' : ''}` : ''}${e.custom ? ' · perso' : ''}</span></div>
         ${mode === 'pick' ? `<div class="sel">${ICON.check}</div>` : `<div class="chev">${ICON.chev}</div>`}</div>`;
     });
   });
