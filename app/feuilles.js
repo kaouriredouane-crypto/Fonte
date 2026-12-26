@@ -21,7 +21,7 @@ function openSheet(html, o = {}) {
   stack.push(s);
   enableSwipe(s);
   document.body.style.overflow = 'hidden';
-  const sh = $('.sheet', wrap); setTimeout(() => { if (!sh.contains(document.activeElement)) sh.focus({ preventScroll: true }); }, 60);
+  const sh = $('.sheet', wrap); setTimeout(() => { if (stack[stack.length - 1] === s && !sh.contains(document.activeElement)) sh.focus({ preventScroll: true }); }, 60);
   return s;
 }
 function closeSheet(target) {

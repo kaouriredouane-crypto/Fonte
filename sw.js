@@ -2,9 +2,9 @@
    L'app est servie depuis un cache complet : tous ses fichiers viennent de la même version.
    Une nouvelle version est téléchargée à part, chaque fichier est vérifié, puis elle attend l'accord de l'utilisateur. */
 // --- bloc écrit par « npm run release », ne pas modifier à la main ---
-const VERSION = 'fonte-1.15.0-1035a7e3';
+const VERSION = 'fonte-1.15.1-bdef5857';
 const FILES = {
-  'index.html': 'b8fb6b4846b8981f',
+  'index.html': '7519f430a5e7a0a6',
   'app.css': '17a2bc34ca3a56c6',
   'app/accueil.js': '643957b1a4130da4',
   'app/actions.js': 'bdccc73eff19594c',
@@ -12,7 +12,7 @@ const FILES = {
   'app/bilan.js': '252841d835703ce3',
   'app/ecran.js': '665f72692f96e550',
   'app/exercices.js': 'd7ee8f65e84bb5fd',
-  'app/feuilles.js': 'aeefd31fbc7fa742',
+  'app/feuilles.js': '324cbe2f947a4cac',
   'app/fin.js': '6b44fc075845d1df',
   'app/historique.js': 'a2a8f90ec096fb5a',
   'app/partage.js': '9cad926bcbb0f766',
@@ -24,7 +24,7 @@ const FILES = {
   'charts.js': '0e9fc2aa336761fb',
   'data.js': '51cf9cf8d6f6da66',
   'diag.js': 'a57aa3f2efe0aeb6',
-  'fx.js': 'db44d1083fa890ac',
+  'fx.js': 'c68529da5c74294a',
   'gym.js': '685f0595a09964a3',
   'icons/apple-touch-icon.png': '03b4d6749304fb34',
   'icons/icon-192.png': 'd871403a1188eb0e',
