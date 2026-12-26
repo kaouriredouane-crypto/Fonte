@@ -120,3 +120,16 @@ test('fermer une fenêtre pendant la saisie ferme le clavier', async () => {
   await page.evaluate(() => { window.outs = 0; document.addEventListener('focusout', e => { if (e.target.id === 'nx-name') window.outs++; }); closeSheet(); });
   assert.equal(await page.evaluate(() => window.outs), 1); assert.deepEqual(errors, []); await ctx.close();
 });
+
+test('champ en cours de saisie : ni une fenêtre déjà fermée ni la vibration de l\'iPhone ne lui prennent la main', async () => {
+  const { page, ctx, errors } = await open(browser, srv.url, { state: history(), init: () => Object.defineProperty(Navigator.prototype, 'vibrate', { value: undefined }) });
+  const keeps = f => page.evaluate(async f => {
+    closeSheet(openSheet('<p>Avant</p>', { title: 'a' })); const s = openSheet('<input>', { title: 'b' }), c = s.el.querySelector('input');
+    if (f === 'warn') { haptic('warn'); c.focus(); } else { c.focus(); haptic('light'); }
+    const l = [document.activeElement === c]; await new Promise(r => setTimeout(r, 160)); l.push(document.activeElement === c); closeSheet(s); return l;
+  }, f);
+  for (const f of ['light', 'warn']) assert.deepEqual(await keeps(f), [true, true], f);
+  // sans champ actif, l'interrupteur invisible ne garde pas la main
+  assert.notEqual(await page.evaluate(() => { document.activeElement.blur(); haptic('light'); return document.activeElement.type; }), 'checkbox');
+  assert.deepEqual(errors, []); await ctx.close();
+});

@@ -23,8 +23,10 @@ window.FonteFX = (function () {
     if (!hapticsOn) return;
     if (navigator.vibrate) { try { navigator.vibrate(PATTERNS[kind] || 8); } catch (e) { } return; }
     if (!isIOS) return;
-    const l = hapticEl(); l.click();
-    if (kind === 'success' || kind === 'warn') setTimeout(() => l.click(), 70);
+    // WebKit donne la main à l'interrupteur basculé : on la rend aussitôt, sinon le texte tapé se perd
+    const l = hapticEl(), tap = () => { const a = document.activeElement; l.click(); if (document.activeElement !== a) { if (a && a !== document.body) a.focus({ preventScroll: true }); else l.firstChild.blur(); } };
+    tap();
+    if (kind === 'success' || kind === 'warn') setTimeout(() => { if (!/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) tap(); }, 70);
   }
 
   /* ---------- Écran allumé pendant la séance ---------- */
